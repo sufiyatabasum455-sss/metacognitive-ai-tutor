@@ -1,0 +1,628 @@
+{
+  "builtAt": "2026-12-11T06:38:33.501Z",
+  "items": [
+    {
+      "id": "82ea966de8",
+      "courseId": "python",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Spreadsheets and Additional Resources",
+      "summary": "--description-- Let's look at how you can connect your Math and Python knowledge with external data. This video will show you how to get data from other sources, then transform it so that you can graph it and interpret it. --questions-- --t",
+      "text": "--description-- Let's look at how you can connect your Math and Python knowledge with external data. This video will show you how to get data from other sources, then transform it so that you can graph it and interpret it. --questions-- --text-- What library helps you to read data from a .csv and store it as a dataframe where you can select columns? --answers-- Math --- Pandas --- Data --- Matplotlib --video-solution-- 2"
+    },
+    {
+      "id": "19ce84af40",
+      "courseId": "python",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "More Resources in Colab",
+      "summary": "--description-- One more thing... This brief video will show you some of the resources available to you in Google Colab notebooks. --questions-- --text-- Which code snippets are available in the Google Colaboratory? --answers-- Camera captu",
+      "text": "--description-- One more thing... This brief video will show you some of the resources available to you in Google Colab notebooks. --questions-- --text-- Which code snippets are available in the Google Colaboratory? --answers-- Camera capture --- Adding form fields --- Importing data from Google Sheets --- All of the above --video-solution-- 4"
+    },
+    {
+      "id": "72ff241caf",
+      "courseId": "python",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Building a Better Calculator",
+      "summary": "--description-- In this video, you will learn how to build an improved calculator program using if statements. --questions-- --text-- Which of the following built-in functions is used to convert a string to a float? --answers-- floats() ---",
+      "text": "--description-- In this video, you will learn how to build an improved calculator program using if statements. --questions-- --text-- Which of the following built-in functions is used to convert a string to a float? --answers-- floats() --- floatingpoint() --- float() --- fl() --video-solution-- 3"
+    },
+    {
+      "id": "3881b8bf79",
+      "courseId": "python",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Functions",
+      "summary": "--description-- In this video, you will learn how to define and call a function. --questions-- --text-- Which of the following is the correct way to call a function? --answers-- --- --- --- --video-solution-- 4",
+      "text": "--description-- In this video, you will learn how to define and call a function. --questions-- --text-- Which of the following is the correct way to call a function? --answers-- --- --- --- --video-solution-- 4"
+    },
+    {
+      "id": "ed261e0c37",
+      "courseId": "python",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "If Statements and Comparisons",
+      "summary": "--description-- In this video, you will learn about comparison operators. --questions-- --text-- Which of the following operators is used to check if one number is greater than or equal to another number? --answers-- --- = --video-solution-",
+      "text": "--description-- In this video, you will learn about comparison operators. --questions-- --text-- Which of the following operators is used to check if one number is greater than or equal to another number? --answers-- --- = --video-solution-- 4"
+    },
+    {
+      "id": "27f4a2deb4",
+      "courseId": "python",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "If Statements",
+      "summary": "--description-- In this video, you will learn how to use if statements to control the flow of your Python programs based on conditions. --questions-- --text-- What will be the output for the following code? --answers-- \"You are not a male\" ",
+      "text": "--description-- In this video, you will learn how to use if statements to control the flow of your Python programs based on conditions. --questions-- --text-- What will be the output for the following code? --answers-- \"You are not a male\" --- \"You are a male\" --- \"You are not a male\" and \"You are a male\" --- None --video-solution-- 2"
+    },
+    {
+      "id": "3da44c0904",
+      "courseId": "python",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Return Statement",
+      "summary": "--description-- In this video, you will learn how to use the return statement in functions. --questions-- --text-- What will be the output for the following code? --answers-- None --- Undefined --- 3 --- 27 --video-solution-- 1",
+      "text": "--description-- In this video, you will learn how to use the return statement in functions. --questions-- --text-- What will be the output for the following code? --answers-- None --- Undefined --- 3 --- 27 --video-solution-- 1"
+    },
+    {
+      "id": "26d30c7414",
+      "courseId": "python",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Drawing a Shape",
+      "summary": "--description-- In this video, you will learn how to print a basic shape to the console using print statements. --questions-- --text-- Which of the following is the correct way to print a triangle to the console? --answers-- --- --- --- --v",
+      "text": "--description-- In this video, you will learn how to print a basic shape to the console using print statements. --questions-- --text-- Which of the following is the correct way to print a triangle to the console? --answers-- --- --- --- --video-solution-- 4"
+    },
+    {
+      "id": "9371364ff4",
+      "courseId": "js",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Iterate Odd Numbers With a For Loop",
+      "summary": "--description-- For loops don't have to iterate one at a time. By changing our final-expression, we can count by even numbers. We'll start at i = 0 and loop while i < 10. We'll increment i by 2 each loop with i += 2. ourArray will now conta",
+      "text": "--description-- For loops don't have to iterate one at a time. By changing our final-expression, we can count by even numbers. We'll start at i = 0 and loop while i < 10. We'll increment i by 2 each loop with i += 2. ourArray will now contain [0, 2, 4, 6, 8]. Let's change our initialization so we can count by odd numbers. --instructions-- Push the odd numbers from 1 through 9 to myArray using a for loop. --hints-- You should be using a for loop for this. myArray should equal [1, 3, 5, 7, 9]. --seed-- --seed-contents-- --solutions--"
+    },
+    {
+      "id": "4859b7787b",
+      "courseId": "js",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Count Backwards With a For Loop",
+      "summary": "--description-- A for loop can also count backwards, so long as we can define the right conditions. In order to decrement by two each iteration, we'll need to change our initialization, condition, and final expression. We'll start at i = 10",
+      "text": "--description-- A for loop can also count backwards, so long as we can define the right conditions. In order to decrement by two each iteration, we'll need to change our initialization, condition, and final expression. We'll start at i = 10 and loop while i 0. We'll decrement i by 2 each loop with i -= 2. ourArray will now contain [10, 8, 6, 4, 2]. Let's change our initialization and final expression so we can count backwards by twos to create an array of descending odd numbers. --instructions-- Push the odd numbers from 9 through 1 to myArray using a for loop. --hints-- You should be using a for loop for this. You should be using the array method push. myArray should equal [9, 7, 5, 3, 1]. --seed-- --seed-contents-- --solutions--"
+    },
+    {
+      "id": "9887dc19ae",
+      "courseId": "js",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Storing Values with the Assignment Operator",
+      "summary": "--description-- In JavaScript, you can store a value in a variable with the assignment operator (=). This assigns the Number value 5 to myVariable. If there are any calculations to the right of the = operator, those are performed before the",
+      "text": "--description-- In JavaScript, you can store a value in a variable with the assignment operator (=). This assigns the Number value 5 to myVariable. If there are any calculations to the right of the = operator, those are performed before the value is assigned to the variable on the left of the operator. First, this code creates a variable named myVar. Then, the code assigns 5 to myVar. Now, if myVar appears again in the code, the program will treat it as if it is 5. --instructions-- Assign the value 7 to variable a. --hints-- You should not change code above the specified comment. a should have a value of 7. --seed-- --seed-contents-- --solutions--"
+    },
+    {
+      "id": "6b31f4eeef",
+      "courseId": "js",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Initializing Variables with the Assignment Operator",
+      "summary": "--description-- It is common to initialize a variable to an initial value in the same line as it is declared. Creates a new variable called myVar and assigns it an initial value of 0. --instructions-- Define a variable a with var and initia",
+      "text": "--description-- It is common to initialize a variable to an initial value in the same line as it is declared. Creates a new variable called myVar and assigns it an initial value of 0. --instructions-- Define a variable a with var and initialize it to a value of 9. --hints-- You should initialize a to a value of 9. --seed-- --seed-contents-- --solutions--"
+    },
+    {
+      "id": "12cf0f7660",
+      "courseId": "js",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Understanding Uninitialized Variables",
+      "summary": "--description-- When JavaScript variables are declared, they have an initial value of undefined. If you do a mathematical operation on an undefined variable your result will be NaN which means \"Not a Number\" . If you concatenate a string wi",
+      "text": "--description-- When JavaScript variables are declared, they have an initial value of undefined. If you do a mathematical operation on an undefined variable your result will be NaN which means \"Not a Number\" . If you concatenate a string with an undefined variable, you will get a string of undefined. --instructions-- Initialize the three variables a, b, and c with 5, 10, and \"I am a\" respectively so that they will not be undefined. --hints-- a should be defined and have a final value of 6. b should be defined and have a final value of 15. c should not contain undefined and should have a final value of the string I am a String! You should not change code below the specified comment. --seed-- --seed-contents-- --solutions--"
+    },
+    {
+      "id": "55ed275e28",
+      "courseId": "js",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Understanding Case Sensitivity in Variables",
+      "summary": "--description-- In JavaScript all variables and function names are case sensitive. This means that capitalization matters. MYVAR is not the same as MyVar nor myvar. It is possible to have multiple distinct variables with the same name but d",
+      "text": "--description-- In JavaScript all variables and function names are case sensitive. This means that capitalization matters. MYVAR is not the same as MyVar nor myvar. It is possible to have multiple distinct variables with the same name but different casing. It is strongly recommended that for the sake of clarity, you do not use this language feature. Best Practice Write variable names in JavaScript in camelCase . In camelCase , multi-word variable names have the first word in lowercase and the first letter of each subsequent word is capitalized. Examples: --instructions-- Modify the existing declarations and assignments so their names use camelCase . Do not create any new variables. --hints-- studlyCapVar should be defined and have a value of 10. properCamelCase should be defined and have a value of the string A String. titleCaseOver should be defined and have a value of 9000. studlyCapVar should use camelCase in both declaration and assignment sections. properCamelCase should use camelCase in both declaration and assignment sections. titleCaseOver should use camelCase in both declaration and assignment sections. --seed-- --seed-contents-- --solutions--"
+    },
+    {
+      "id": "219ae7cee0",
+      "courseId": "js",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Increment a Number with JavaScript",
+      "summary": "--description-- You can easily increment or add one to a variable with the ++ operator. is the equivalent of Note: The entire line becomes i++;, eliminating the need for the equal sign. --instructions-- Change the code to use the ++ operato",
+      "text": "--description-- You can easily increment or add one to a variable with the ++ operator. is the equivalent of Note: The entire line becomes i++;, eliminating the need for the equal sign. --instructions-- Change the code to use the ++ operator on myVar. --hints-- myVar should equal 88. You should not use the assignment operator. You should use the ++ operator. You should not change code above the specified comment. --seed-- --seed-contents-- --solutions--"
+    },
+    {
+      "id": "46698d1957",
+      "courseId": "js",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Decrement a Number with JavaScript",
+      "summary": "--description-- You can easily decrement or decrease a variable by one with the -- operator. is the equivalent of Note: The entire line becomes i--;, eliminating the need for the equal sign. --instructions-- Change the code to use the -- op",
+      "text": "--description-- You can easily decrement or decrease a variable by one with the -- operator. is the equivalent of Note: The entire line becomes i--;, eliminating the need for the equal sign. --instructions-- Change the code to use the -- operator on myVar. --hints-- myVar should equal 10. myVar = myVar - 1; should be changed. You should not assign myVar with 10. You should use the -- operator on myVar. You should not change code above the specified comment. --seed-- --seed-contents-- --solutions--"
+    },
+    {
+      "id": "12fd750e40",
+      "courseId": "web",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Add a Text Alternative to Images for Visually Impaired Accessibility",
+      "summary": "--description-- You've likely seen an alt attribute on an img tag in other challenges. alt text describes the image's content and provides a text-alternative for it. An alt attribute helps in cases where the image fails to load or can't be ",
+      "text": "--description-- You've likely seen an alt attribute on an img tag in other challenges. alt text describes the image's content and provides a text-alternative for it. An alt attribute helps in cases where the image fails to load or can't be seen by a user. Search engines also use it to understand what an image contains to include it in search results. Here's an example: People with visual impairments rely on screen readers to convert web content to an audio interface. They won't get information if it's only presented visually. For images, screen readers can access the alt attribute and read its contents to deliver key information. Good alt text provides the reader a brief description of the image. You should always include an alt attribute on your image. Per HTML5 specification, this is now considered mandatory. --instructions-- Camper Cat happens to be both a coding ninja and an actual ninja, who is building a website to share his knowledge. The profile picture he wants to use shows his skills and should be appreciated by all site visitors. Add an alt attribute in the img tag, that explains Camper Cat is doing karate. (The image src doesn't link to an actual file, so you should see"
+    },
+    {
+      "id": "333d09cee0",
+      "courseId": "web",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Know When Alt Text Should be Left Blank",
+      "summary": "--description-- In the last challenge, you learned that including an alt attribute when using img tags is mandatory. However, sometimes images are grouped with a caption already describing them, or are used for decoration only. In these cas",
+      "text": "--description-- In the last challenge, you learned that including an alt attribute when using img tags is mandatory. However, sometimes images are grouped with a caption already describing them, or are used for decoration only. In these cases, alt text may seem redundant or unnecessary. When an image is already explained with text content or does not add meaning to a page, the img still needs an alt attribute, but it can be set to an empty string. Here's an example: Background images usually fall under the 'decorative' label as well. However, they are typically applied with CSS rules, and therefore not part of the markup screen readers process. Note: For images with a caption, you may still want to include alt text since it helps search engines catalog the image's content. --instructions-- Camper Cat has coded a skeleton page for the blog part of his website. He's planning to add a visual break between his two articles with a decorative image of a samurai sword. Add an alt attribute to the img tag and set it to an empty string. (Note that the image src doesn't link to an actual file - don't worry that there are no swords showing in the display.) --hints-- Your img tag should have a"
+    },
+    {
+      "id": "eff123247e",
+      "courseId": "web",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Use Headings to Show Hierarchical Relationships of Content",
+      "summary": "--description-- Headings (h1 through h6 elements) are workhorse tags that help provide structure and labeling to your content. Screen readers can be set to read only the headings on a page so the user gets a summary. This means it is import",
+      "text": "--description-- Headings (h1 through h6 elements) are workhorse tags that help provide structure and labeling to your content. Screen readers can be set to read only the headings on a page so the user gets a summary. This means it is important for the heading tags in your markup to have semantic meaning and relate to each other, not be picked merely for their size values. Semantic meaning means that the tag you use around content indicates the type of information it contains. If you were writing a paper with an introduction, a body, and a conclusion, it wouldn't make much sense to put the conclusion as a subsection of the body in your outline. It should be its own section. Similarly, the heading tags in a webpage need to go in order and indicate the hierarchical relationships of your content. Headings with equal (or higher) rank start new implied sections, headings with lower rank start subsections of the previous one. As an example, a page with an h2 element followed by several subsections labeled with h4 elements would confuse a screen reader user. With six choices, it's tempting to use a tag because it looks better in a browser, but you can use CSS to edit the relative sizing. O"
+    },
+    {
+      "id": "1876795010",
+      "courseId": "web",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Jump Straight to the Content Using the main Element",
+      "summary": "--description-- HTML5 introduced several new elements that give developers more options while also incorporating accessibility features. These tags include main, header, footer, nav, article, and section, among others. By default, a browser",
+      "text": "--description-- HTML5 introduced several new elements that give developers more options while also incorporating accessibility features. These tags include main, header, footer, nav, article, and section, among others. By default, a browser renders these elements similar to the humble div. However, using them where appropriate gives additional meaning to your markup. The tag name alone can indicate the type of information it contains, which adds semantic meaning to that content. Assistive technologies can access this information to provide better page summary or navigation options to their users. The main element is used to wrap (you guessed it) the main content, and there should be only one per page. It's meant to surround the information related to your page's central topic. It's not meant to include items that repeat across pages, like navigation links or banners. The main tag also has an embedded landmark feature that assistive technology can use to navigate to the main content quickly. If you've ever seen a \"Jump to Main Content\" link at the top of a page, using the main tag automatically gives assistive devices that functionality. --instructions-- Camper Cat has some big idea"
+    },
+    {
+      "id": "c9a5664c35",
+      "courseId": "web",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Wrap Content in the article Element",
+      "summary": "--description-- article is another one of the new HTML5 elements that add semantic meaning to your markup. article is a sectioning element and is used to wrap independent, self-contained content. The tag works well with blog entries, forum ",
+      "text": "--description-- article is another one of the new HTML5 elements that add semantic meaning to your markup. article is a sectioning element and is used to wrap independent, self-contained content. The tag works well with blog entries, forum posts, or news articles. Determining whether content can stand alone is usually a judgment call, but you can use a couple of simple tests. Ask yourself if you removed all surrounding context, would that content still make sense? Similarly, for text, would the content hold up if it were in an RSS feed? Remember that folks using assistive technologies rely on organized, semantically meaningful markup to better understand your work. Note: The section element is also new with HTML5, and has a slightly different semantic meaning than article. An article is for standalone content, and a section is for grouping thematically related content. They can be used within each other, as needed. For example, if a book is the article, then each chapter is a section. When there's no relationship between groups of content, then use a div. - groups content - groups related content - groups independent, self-contained content --instructions-- Camper Cat used article "
+    },
+    {
+      "id": "7acc1e4b4b",
+      "courseId": "web",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Make Screen Reader Navigation Easier with the header Landmark",
+      "summary": "--description-- The next HTML5 element that adds semantic meaning and improves accessibility is the header tag. It's used to wrap introductory information or navigation links for its parent tag and works well around content that's repeated ",
+      "text": "--description-- The next HTML5 element that adds semantic meaning and improves accessibility is the header tag. It's used to wrap introductory information or navigation links for its parent tag and works well around content that's repeated at the top on multiple pages. header shares the embedded landmark feature you saw with main, allowing assistive technologies to quickly navigate to that content. Note: The header is meant for use in the body tag of your HTML document. It is different than the head element, which contains the page's title, meta information, etc. --instructions-- Camper Cat is writing some great articles about ninja training, and wants to add a page for them to his site. Change the top div that currently contains the h1 to a header tag instead. --hints-- Your code should have one header tag. Your header tags should wrap around the h1. Your code should not have any div tags. Your header element should have a closing tag. --seed-- --seed-contents-- --solutions--"
+    },
+    {
+      "id": "283776c9a2",
+      "courseId": "web",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Make Screen Reader Navigation Easier with the nav Landmark",
+      "summary": "--description-- The nav element is another HTML5 item with the embedded landmark feature for easy screen reader navigation. This tag is meant to wrap around the main navigation links in your page. If there are repeated site links at the bot",
+      "text": "--description-- The nav element is another HTML5 item with the embedded landmark feature for easy screen reader navigation. This tag is meant to wrap around the main navigation links in your page. If there are repeated site links at the bottom of the page, it isn't necessary to markup those with a nav tag as well. Using a footer (covered in the next challenge) is sufficient. --instructions-- Camper Cat included navigation links at the top of his training page, but wrapped them in a div. Change the div to a nav tag to improve the accessibility on his page. --hints-- Your code should have one nav tag. Your nav tags should wrap around the ul and its list items. Your code should not have any div tags. Your nav element should have a closing tag. --seed-- --seed-contents-- --solutions--"
+    },
+    {
+      "id": "2369ee4e16",
+      "courseId": "web",
+      "dataset": "freeCodeCamp curriculum",
+      "source": "data sets/freeCodeCamp-main.zip",
+      "license": "BSD-3-Clause (freeCodeCamp)",
+      "kind": "lesson",
+      "title": "Make Screen Reader Navigation Easier with the footer Landmark",
+      "summary": "--description-- Similar to header and nav, the footer element has a built-in landmark feature that allows assistive devices to quickly navigate to it. It's primarily used to contain copyright information or links to related documents that u",
+      "text": "--description-- Similar to header and nav, the footer element has a built-in landmark feature that allows assistive devices to quickly navigate to it. It's primarily used to contain copyright information or links to related documents that usually sit at the bottom of a page. --instructions-- Camper Cat's training page is making good progress. Change the div he used to wrap his copyright information at the bottom of the page to a footer element. --hints-- Your code should have one footer tag. Your code should not have any div tags. Your code should have an opening and closing footer tag. --seed-- --seed-contents-- --solutions--"
+    },
+    {
+      "id": "9357d89117",
+      "courseId": "dsa",
+      "dataset": "Project CodeNet",
+      "source": "data sets/Project_CodeNet-main.zip",
+      "license": "CDLA-Permissive-1.0 (IBM)",
+      "kind": "problem",
+      "title": "QQ",
+      "summary": "QQ Write a program which prints multiplication tables in the following format: 1x1=1 1x2=2 . . 9x8=72 9x9=81 Input No input. Output 1x1=1 1x2=2 . . 9x8=72 9x9=81 Template for C #include<stdio.h> int main(){ return 0; } Template for C++ #include<iostream> using",
+      "text": "QQ Write a program which prints multiplication tables in the following format: 1x1=1 1x2=2 . . 9x8=72 9x9=81 Input No input. Output 1x1=1 1x2=2 . . 9x8=72 9x9=81 Template for C #include<stdio.h> int main(){ return 0; } Template for C++ #include<iostream> using namespace std; int main(){ return 0; } Template for Java class Main{ public static void main(String[] a){ } }"
+    },
+    {
+      "id": "6610c6ec25",
+      "courseId": "python",
+      "dataset": "Project CodeNet",
+      "source": "data sets/Project_CodeNet-main.zip",
+      "license": "CDLA-Permissive-1.0 (IBM)",
+      "kind": "problem",
+      "title": "List of Top 3 Hills",
+      "summary": "List of Top 3 Hills There is a data which provides heights (in meter) of mountains. The data is only for ten mountains. Write a program which prints heights of the top three mountains in descending order. Input Height of mountain 1 Height of mountain 2 Height ",
+      "text": "List of Top 3 Hills There is a data which provides heights (in meter) of mountains. The data is only for ten mountains. Write a program which prints heights of the top three mountains in descending order. Input Height of mountain 1 Height of mountain 2 Height of mountain 3 . . Height of mountain 10 Constraints 0 &le; height of mountain (integer) &le; 10,000 Output Height of the 1st mountain Height of the 2nd mountain Height of the 3rd mountain Sample Input 1 1819 2003 876 2840 1723 1673 3776 2848 1592 922 Output for the Sample Input 1 3776 2848 2840 Sample Input 2 100 200 300 400 500 600 700 800 900 900 Output for the Sample Input 2 900 900 800"
+    },
+    {
+      "id": "caf90d579d",
+      "courseId": "dsa",
+      "dataset": "Project CodeNet",
+      "source": "data sets/Project_CodeNet-main.zip",
+      "license": "CDLA-Permissive-1.0 (IBM)",
+      "kind": "problem",
+      "title": "Digit Number",
+      "summary": "Digit Number Write a program which computes the digit number of sum of two integers a and b . Input There are several test cases. Each test case consists of two non-negative integers a and b which are separeted by a space in a line. The input terminates with E",
+      "text": "Digit Number Write a program which computes the digit number of sum of two integers a and b . Input There are several test cases. Each test case consists of two non-negative integers a and b which are separeted by a space in a line. The input terminates with EOF. Constraints 0 &le; a , b &le; 1,000,000 The number of datasets &le; 200 Output Print the number of digits of a + b for each data set. Sample Input 5 7 1 99 1000 999 Output for the Sample Input 2 3 4"
+    },
+    {
+      "id": "a0e02d35ca",
+      "courseId": "python",
+      "dataset": "Project CodeNet",
+      "source": "data sets/Project_CodeNet-main.zip",
+      "license": "CDLA-Permissive-1.0 (IBM)",
+      "kind": "problem",
+      "title": "Is it a Right Triangle?",
+      "summary": "Is it a Right Triangle? Write a program which judges wheather given length of three side form a right triangle. Print \" YES \" if the given sides (integers) form a right triangle, \" NO \" if not so. Input Input consists of several data sets. In the first line, t",
+      "text": "Is it a Right Triangle? Write a program which judges wheather given length of three side form a right triangle. Print \" YES \" if the given sides (integers) form a right triangle, \" NO \" if not so. Input Input consists of several data sets. In the first line, the number of data set, N is given. Then, N lines follow, each line corresponds to a data set. A data set consists of three integers separated by a single space. Constraints 1 &le; length of the side &le; 1,000 N &le; 1,000 Output For each data set, print \" YES \" or \" NO \". Sample Input 3 4 3 5 4 3 6 8 8 8 Output for the Sample Input YES NO NO"
+    },
+    {
+      "id": "6605255cfd",
+      "courseId": "dsa",
+      "dataset": "Project CodeNet",
+      "source": "data sets/Project_CodeNet-main.zip",
+      "license": "CDLA-Permissive-1.0 (IBM)",
+      "kind": "problem",
+      "title": "Simultaneous Equation",
+      "summary": "Simultaneous Equation Write a program which solve a simultaneous equation: ax + by = c dx + ey = f The program should print x and y for given a , b , c , d , e and f (-1,000 &le; a, b, c, d, e, f &le; 1,000). You can suppose that given equation has a unique so",
+      "text": "Simultaneous Equation Write a program which solve a simultaneous equation: ax + by = c dx + ey = f The program should print x and y for given a , b , c , d , e and f (-1,000 &le; a, b, c, d, e, f &le; 1,000). You can suppose that given equation has a unique solution. Input The input consists of several data sets, 1 line for each data set. In a data set, there will be a, b, c, d, e, f separated by a single space. The input terminates with EOF. Output For each data set, print x and y separated by a single space. Print the solution to three places of decimals. Round off the solution to three decimal places. Sample Input 1 1 2 3 4 5 6 2 -1 -2 -1 -1 -5 Output for the Sample Input 1 -1.000 2.000 1.000 4.000 Sample Input 2 2 -1 -3 1 -1 -3 2 -1 -3 -9 9 27 Output for the Sample Input 2 0.000 3.000 0.000 3.000"
+    },
+    {
+      "id": "48816370b5",
+      "courseId": "python",
+      "dataset": "Project CodeNet",
+      "source": "data sets/Project_CodeNet-main.zip",
+      "license": "CDLA-Permissive-1.0 (IBM)",
+      "kind": "problem",
+      "title": "GCD and LCM",
+      "summary": "GCD and LCM Write a program which computes the greatest common divisor (GCD) and the least common multiple (LCM) of given a and b . Input Input consists of several data sets. Each data set contains a and b separated by a single space in a line. The input termi",
+      "text": "GCD and LCM Write a program which computes the greatest common divisor (GCD) and the least common multiple (LCM) of given a and b . Input Input consists of several data sets. Each data set contains a and b separated by a single space in a line. The input terminates with EOF. Constraints 0 < a, b &le; 2,000,000,000 LCM( a, b ) &le; 2,000,000,000 The number of data sets &le; 50 Output For each data set, print GCD and LCM separated by a single space in a line. Sample Input 8 6 50000000 30000000 Output for the Sample Input 2 24 10000000 150000000"
+    },
+    {
+      "id": "80c513494d",
+      "courseId": "dsa",
+      "dataset": "Project CodeNet",
+      "source": "data sets/Project_CodeNet-main.zip",
+      "license": "CDLA-Permissive-1.0 (IBM)",
+      "kind": "problem",
+      "title": "Reverse Sequence",
+      "summary": "Reverse Sequence Write a program which reverses a given string str . Input str (the size of str &le; 20) is given in a line. Output Print the reversed str in a line. Sample Input w32nimda Output for the Sample Input admin23w",
+      "text": "Reverse Sequence Write a program which reverses a given string str . Input str (the size of str &le; 20) is given in a line. Output Print the reversed str in a line. Sample Input w32nimda Output for the Sample Input admin23w"
+    },
+    {
+      "id": "c83cdd9783",
+      "courseId": "python",
+      "dataset": "Project CodeNet",
+      "source": "data sets/Project_CodeNet-main.zip",
+      "license": "CDLA-Permissive-1.0 (IBM)",
+      "kind": "problem",
+      "title": "Debt Hell",
+      "summary": "Debt Hell Your friend who lives in undisclosed country is involved in debt. He is borrowing 100,000-yen from a loan shark. The loan shark adds 5% interest of the debt and rounds it to the nearest 1,000 above week by week. Write a program which computes the amo",
+      "text": "Debt Hell Your friend who lives in undisclosed country is involved in debt. He is borrowing 100,000-yen from a loan shark. The loan shark adds 5% interest of the debt and rounds it to the nearest 1,000 above week by week. Write a program which computes the amount of the debt in n weeks. Input An integer n (0 &le; n &le; 100) is given in a line. Output Print the amout of the debt in a line. Sample Input 5 Output for the Sample Input 130000"
+    },
+    {
+      "id": "2cf4578af9",
+      "courseId": "ml",
+      "dataset": "pyKT assist2015",
+      "source": "data sets/pykt-toolkit-main.zip",
+      "license": "MIT (pyKT toolkit)",
+      "kind": "dataset",
+      "title": "assist2015 skill correctness rates",
+      "summary": "100 skills measured over 4000 real learner rows. Lowest skill: 49%, highest: 94%.",
+      "text": "skill 80: 49% correct over 88 attempts\nskill 29: 51% correct over 1693 attempts\nskill 25: 53% correct over 2007 attempts\nskill 68: 54% correct over 237 attempts\nskill 6: 55% correct over 2560 attempts\nskill 51: 57% correct over 2094 attempts\nskill 5: 59% correct over 2817 attempts\nskill 69: 59% correct over 2783 attempts\nskill 60: 60% correct over 2716 attempts\nskill 34: 61% correct over 2195 attempts\nskill 18: 62% correct over 1283 attempts\nskill 49: 62% correct over 943 attempts\nskill 28: 65% correct over 1989 attempts\nskill 41: 65% correct over 1057 attempts\nskill 27: 65% correct over 1796 attempts\nskill 22: 65% correct over 1684 attempts\nskill 19: 66% correct over 3296 attempts\nskill 87: 66% correct over 535 attempts\nskill 2: 67% correct over 4347 attempts\nskill 33: 67% correct over 2886 attempts",
+      "stats": {
+        "sample": 4000,
+        "skills": 100,
+        "rows": [
+          {
+            "skill": 80,
+            "n": 88,
+            "rate": 49
+          },
+          {
+            "skill": 29,
+            "n": 1693,
+            "rate": 51
+          },
+          {
+            "skill": 25,
+            "n": 2007,
+            "rate": 53
+          },
+          {
+            "skill": 68,
+            "n": 237,
+            "rate": 54
+          },
+          {
+            "skill": 6,
+            "n": 2560,
+            "rate": 55
+          },
+          {
+            "skill": 51,
+            "n": 2094,
+            "rate": 57
+          },
+          {
+            "skill": 5,
+            "n": 2817,
+            "rate": 59
+          },
+          {
+            "skill": 69,
+            "n": 2783,
+            "rate": 59
+          },
+          {
+            "skill": 60,
+            "n": 2716,
+            "rate": 60
+          },
+          {
+            "skill": 34,
+            "n": 2195,
+            "rate": 61
+          },
+          {
+            "skill": 18,
+            "n": 1283,
+            "rate": 62
+          },
+          {
+            "skill": 49,
+            "n": 943,
+            "rate": 62
+          },
+          {
+            "skill": 28,
+            "n": 1989,
+            "rate": 65
+          },
+          {
+            "skill": 41,
+            "n": 1057,
+            "rate": 65
+          },
+          {
+            "skill": 27,
+            "n": 1796,
+            "rate": 65
+          },
+          {
+            "skill": 22,
+            "n": 1684,
+            "rate": 65
+          },
+          {
+            "skill": 19,
+            "n": 3296,
+            "rate": 66
+          },
+          {
+            "skill": 87,
+            "n": 535,
+            "rate": 66
+          },
+          {
+            "skill": 2,
+            "n": 4347,
+            "rate": 67
+          },
+          {
+            "skill": 33,
+            "n": 2886,
+            "rate": 67
+          }
+        ]
+      }
+    },
+    {
+      "id": "5208092d25",
+      "courseId": "dsa",
+      "dataset": "OSSU computer-science",
+      "source": "data sets/computer-science-master.zip",
+      "license": "MIT (OSSU)",
+      "kind": "syllabus",
+      "title": "Prerequisites",
+      "summary": "- Core CS assumes the student has already taken high school math, including algebra, geometry, and pre-calculus.\n- Advanced CS assumes the student has already taken the entirety of Core CS\nand is knowledgeable enough now to decide which ele",
+      "text": "- Core CS assumes the student has already taken high school math, including algebra, geometry, and pre-calculus.\n- Advanced CS assumes the student has already taken the entirety of Core CS\nand is knowledgeable enough now to decide which electives to take.\n- Note that Advanced systems assumes the student has taken a basic physics course (e.g. AP Physics in high school)."
+    },
+    {
+      "id": "fd1aca1f50",
+      "courseId": "dsa",
+      "dataset": "OSSU computer-science",
+      "source": "data sets/computer-science-master.zip",
+      "license": "MIT (OSSU)",
+      "kind": "syllabus",
+      "title": "Intro CS",
+      "summary": "This course will introduce you to the world of computer science and programming. This course gives you a flavor of the material to come. If you finish the course wanting more, Computer Science is likely for you!\n\nTopics covered:\ncomputation",
+      "text": "This course will introduce you to the world of computer science and programming. This course gives you a flavor of the material to come. If you finish the course wanting more, Computer Science is likely for you!\n\nTopics covered:\ncomputation\nimperative programming\nbasic data structures and algorithms\nand more\n\nCourses | Duration | Effort | Prerequisites | Discussion\n:-- | :--: | :--: | :--: | :--:\nIntroduction to Computer Science and Programming using Python | 14 weeks | 6-10 hours/week | high school algebra | chat"
+    },
+    {
+      "id": "a1484df145",
+      "courseId": "dsa",
+      "dataset": "OSSU computer-science",
+      "source": "data sets/computer-science-master.zip",
+      "license": "MIT (OSSU)",
+      "kind": "syllabus",
+      "title": "Core programming",
+      "summary": "Topics covered:\nfunctional programming\ndesign for testing\nprogram requirements\ncommon design patterns\nunit testing\nobject-oriented design\nstatic typing\ndynamic typing\nML-family languages (via Standard ML)\nLisp-family languages (via Racket)\n",
+      "text": "Topics covered:\nfunctional programming\ndesign for testing\nprogram requirements\ncommon design patterns\nunit testing\nobject-oriented design\nstatic typing\ndynamic typing\nML-family languages (via Standard ML)\nLisp-family languages (via Racket)\nRuby\nand more\n\nCourses | Duration | Effort | Prerequisites | Discussion\n:-- | :--: | :--: | :--: | :--:\nSystematic Program Design | 13 weeks | 8-10 hours/week | none | chat: part 1 / part 2\nClass-based Program Design | 13 weeks | 5-10 hours/week | Systematic Program Design, High School Math | chat\nProgramming Languages | 11 weeks | 4-8 hours/week | Systematic Program Design | chat\nObject-Oriented Design | 13 weeks | 5-10 hours/week | Class-based Program Design | chat\nSoftware Architecture | 4 weeks | 2-5 hours/week | Object Oriented Design | chat"
+    },
+    {
+      "id": "bde5b964fa",
+      "courseId": "dsa",
+      "dataset": "OSSU computer-science",
+      "source": "data sets/computer-science-master.zip",
+      "license": "MIT (OSSU)",
+      "kind": "syllabus",
+      "title": "Core math",
+      "summary": "Discrete math (Math for CS) is a prerequisite and closely related to the study of algorithms and data structures. Calculus both prepares students for discrete math and helps students develop mathematical maturity.\n\nTopics covered:\ndiscrete ",
+      "text": "Discrete math (Math for CS) is a prerequisite and closely related to the study of algorithms and data structures. Calculus both prepares students for discrete math and helps students develop mathematical maturity.\n\nTopics covered:\ndiscrete mathematics\nmathematical proofs\nbasic statistics\nO-notation\ndiscrete probability\nand more\n\nCourses | Duration | Effort | Notes | Prerequisites | Discussion\n:-- | :--: | :--: | :--: | :--: | :--:\nCalculus 1A: Differentiation (alternative) | 13 weeks | 6-10 hours/week | The alternate covers this and the following 2 courses | high school math | chat\nCalculus 1B: Integration | 13 weeks | 5-10 hours/week | - | Calculus 1A | chat\nCalculus 1C: Coordinate Systems & Infinite Series | 6 weeks | 5-10 hours/week | - | Calculus 1B | chat\nMathematics for Computer Science (alternative) | 13 weeks | 5 hours/week | 2015/2019 solutions 2010 solutions 2005 solutions. | Calculus 1C | chat"
+    },
+    {
+      "id": "01eedfc07d",
+      "courseId": "dsa",
+      "dataset": "OSSU computer-science",
+      "source": "data sets/computer-science-master.zip",
+      "license": "MIT (OSSU)",
+      "kind": "syllabus",
+      "title": "CS Tools",
+      "summary": "Understanding theory is important, but you will also be expected to create programs. There are a number of tools that are widely used to make that process easier. Learn them now to ease your future work writing programs.\n\nTopics covered:\nte",
+      "text": "Understanding theory is important, but you will also be expected to create programs. There are a number of tools that are widely used to make that process easier. Learn them now to ease your future work writing programs.\n\nTopics covered:\nterminals and shell scripting\nvim\ncommand line environments\nversion control\nand more\n\nCourses | Duration | Effort | Prerequisites | Discussion\n:-- | :--: | :--: | :--: | :--:\nThe Missing Semester of Your CS Education | 2 weeks | 12 hours/week | - | chat"
+    },
+    {
+      "id": "8bf6bfc530",
+      "courseId": "dsa",
+      "dataset": "OSSU computer-science",
+      "source": "data sets/computer-science-master.zip",
+      "license": "MIT (OSSU)",
+      "kind": "syllabus",
+      "title": "Core systems",
+      "summary": "Topics covered:\nprocedural programming\nmanual memory management\nboolean algebra\ngate logic\nmemory\ncomputer architecture\nassembly\nmachine language\nvirtual machines\nhigh-level languages\ncompilers\noperating systems\nnetwork protocols\nand more\n\n",
+      "text": "Topics covered:\nprocedural programming\nmanual memory management\nboolean algebra\ngate logic\nmemory\ncomputer architecture\nassembly\nmachine language\nvirtual machines\nhigh-level languages\ncompilers\noperating systems\nnetwork protocols\nand more\n\nCourses | Duration | Effort | Additional Text / Assignments| Prerequisites | Discussion\n:-- | :--: | :--: | :--: | :--: | :--:\nBuild a Modern Computer from First Principles: From Nand to Tetris (alternative) | 6 weeks | 7-13 hours/week | - | C-like programming language | chat\nBuild a Modern Computer from First Principles: Nand to Tetris Part II | 6 weeks | 12-18 hours/week | - | one of these programming languages, From Nand to Tetris Part I | chat\nOperating Systems: Three Easy Pieces | 10-12 weeks | 6-10 hours/week | - | Nand to Tetris Part II | chat\nComputer Networking: a Top-Down Approach| 8 weeks | 4–12 hours/week | Wireshark Labs | algebra, probability, basic CS | chat"
+    },
+    {
+      "id": "920e2701a1",
+      "courseId": "dsa",
+      "dataset": "OSSU computer-science",
+      "source": "data sets/computer-science-master.zip",
+      "license": "MIT (OSSU)",
+      "kind": "syllabus",
+      "title": "Core theory",
+      "summary": "Topics covered:\ndivide and conquer\nsorting and searching\nrandomized algorithms\ngraph search\nshortest paths\ndata structures\ngreedy algorithms\nminimum spanning trees\ndynamic programming\nNP-completeness\nand more\n\nCourses | Duration | Effort | ",
+      "text": "Topics covered:\ndivide and conquer\nsorting and searching\nrandomized algorithms\ngraph search\nshortest paths\ndata structures\ngreedy algorithms\nminimum spanning trees\ndynamic programming\nNP-completeness\nand more\n\nCourses | Duration | Effort | Prerequisites | Discussion\n:-- | :--: | :--: | :--: | :--:\nAlgorithms: Design and Analysis, Part 1 (alternative) | 8 weeks | 4-8 hours/week | any programming language, Mathematics for Computer Science | chat\nAlgorithms: Design and Analysis, Part 2 | 8 weeks | 4-8 hours/week | Algorithms Part 1 | chat"
+    },
+    {
+      "id": "1b7091b5f0",
+      "courseId": "genai",
+      "dataset": "CodeSearchNet",
+      "source": "data sets/CodeSearchNet-master.zip",
+      "license": "MIT (CodeSearchNet)",
+      "kind": "benchmark",
+      "title": "CodeSearchNet benchmark records",
+      "summary": "Published benchmark runs for code search models. Reference numbers for retrieval and evaluation lessons.",
+      "text": "02-Feb-20-16_33_github_g2od7jac: {\"timestamp\":\"02-Feb-20-16:33\",\"wandb_run_name\":\"g2od7jac\",\"wandb_username\":\"maxschall\",\"github_username\":\"Max\n02-May-20-16_26_github_uf1r2i6t: {\"timestamp\":\"02-May-20-16:26\",\"wandb_run_name\":\"uf1r2i6t\",\"wandb_username\":\"wuchen\",\"github_username\":\"overwi\n03-Oct-19-17_55_github_iwp0dldg: {\"timestamp\":\"03-Oct-19-17:55\",\"wandb_run_name\":\"iwp0dldg\",\"wandb_username\":\"seungjaeryanlee\",\"github_username"
+    },
+    {
+      "id": "cbf0a1f5a1",
+      "courseId": "ml",
+      "dataset": "pyBKT / pyKT / EduCDM",
+      "source": "algorithm/pyBKT-master.zip, algorithm/pykt-toolkit-main.zip, algorithm/EduCDM-main.zip",
+      "license": "MIT / Apache-2.0",
+      "kind": "algorithm",
+      "title": "Bayesian Knowledge Tracing (live)",
+      "summary": "The mastery estimate in this tutor uses the BKT update: p(known) rises on a correct answer and falls on a wrong answer, adjusted by slip, guess and learn rates.",
+      "text": "parameters: pInit 0.35, pLearn 0.18, pSlip 0.08, pGuess 0.22\ncorrect:   p(L|obs) = p(L)(1-slip) / (p(L)(1-slip) + (1-p(L))guess)\nincorrect: p(L|obs) = p(L)slip / (p(L)slip + (1-p(L))(1-guess))\nafter each observation: p(L) = p(L|obs) + (1 - p(L|obs)) * pLearn"
+    },
+    {
+      "id": "3b918a9f7f",
+      "courseId": null,
+      "dataset": "feature:OCR",
+      "source": "features/OCR/PaddleOCR-main.zip",
+      "license": "MIT / Apache-2.0",
+      "kind": "feature",
+      "title": "PaddleOCR",
+      "summary": "Text recognition from uploaded notes and screenshots.",
+      "text": "Text recognition from uploaded notes and screenshots."
+    },
+    {
+      "id": "acb80e78b6",
+      "courseId": null,
+      "dataset": "feature:OCR",
+      "source": "features/OCR/docling-main.zip",
+      "license": "MIT / Apache-2.0",
+      "kind": "feature",
+      "title": "docling",
+      "summary": "Document conversion for PDF and slide uploads.",
+      "text": "Document conversion for PDF and slide uploads."
+    },
+    {
+      "id": "b12a1632d4",
+      "courseId": null,
+      "dataset": "feature:voice",
+      "source": "features/voice/whisper-main.zip",
+      "license": "MIT / Apache-2.0",
+      "kind": "feature",
+      "title": "whisper",
+      "summary": "Speech to text for the voice lesson mode.",
+      "text": "Speech to text for the voice lesson mode."
+    },
+    {
+      "id": "6c16d1ceec",
+      "courseId": null,
+      "dataset": "feature:voice",
+      "source": "features/voice/pipecat-main.zip",
+      "license": "MIT / Apache-2.0",
+      "kind": "feature",
+      "title": "pipecat",
+      "summary": "Real-time voice pipeline for talking to MT.",
+      "text": "Real-time voice pipeline for talking to MT."
+    },
+    {
+      "id": "288c260946",
+      "courseId": null,
+      "dataset": "feature:voice",
+      "source": "features/voice/agents-main.zip",
+      "license": "MIT / Apache-2.0",
+      "kind": "feature",
+      "title": "agents",
+      "summary": "Voice agent patterns for the tutor.",
+      "text": "Voice agent patterns for the tutor."
+    }
+  ]
+}

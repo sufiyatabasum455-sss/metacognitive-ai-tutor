@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Local caches and tool state
+server/.cache/
+.wrangler/
+.freebuff/
+.cloud-attachments/
+
+# Large archives (reference repos, not app code)
+metacognitive-ai-tutor.zip
+features/
+data sets/
+algorithm/
+
+# Local database with user data
+server/data/*.db
+*.db
+
+# Local secrets and logs
+.env
+.env.*
+.dev.vars
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

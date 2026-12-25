@@ -1,0 +1,10 @@
+{
+  "siteId": "f8a6e4b8-3607-4240-a20f-fc517400337c",
+  "productionUrl": "https://metacognitive-ai-tutor-9x51uv.freebuff.site",
+  "previewUrl": "https://metacognitive-ai-tutor-9x51uv-preview.freebuff.site",
+  "host": "Sites (Cloudflare Worker + D1)",
+  "build": [
+    "npm run build",
+    "node_modules/.bin/esbuild worker/index.js --bundle --format=esm --outfile=worker-dist/index.js --platform=browser --target=es2022"
+  ]
+}
