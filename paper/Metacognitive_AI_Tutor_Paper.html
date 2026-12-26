@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Metacognitive AI Tutor</title>
+<style>
+  :root { --ink: #111; --rule: #333; }
+  @page { size: A4; margin: 13mm 12mm 14mm 12mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; color: var(--ink); background: #fff; }
+  body { font-family: "Times New Roman", Georgia, serif; font-size: 9.6pt; line-height: 1.27; }
+  .paper { width: 100%; }
+  .title-block { text-align: center; padding-bottom: 6px; }
+  h1 { font-size: 21px; font-weight: normal; line-height: 1.18; margin: 0 0 10px; letter-spacing: .1px; }
+  .authors { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 34px; margin: 6px 0 10px; }
+  .author { font-size: 10.6px; line-height: 1.26; }
+  .author .name { font-style: italic; font-size: 11.2px; }
+  .author .aff { font-size: 9.2px; }
+  .author .mail { font-family: Consolas, "Courier New", monospace; font-size: 8.6px; }
+  .abstract-box { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 8px 0 7px; margin: 4px 0 10px; }
+  .abstract-box p { margin: 0 0 5px; text-align: justify; font-size: 9.1pt; line-height: 1.3; }
+  .abstract-box p:last-child { margin-bottom: 0; }
+  .lab { font-weight: bold; font-style: italic; }
+  .cols { column-count: 2; column-gap: 7.5mm; column-rule: 0.5px solid #cfcfcf; text-align: justify; hyphens: auto; }
+  .cols p { margin: 0 0 4.2px; text-indent: 12px; orphans: 2; widows: 2; }
+  .cols p.noindent, .cols p:first-of-type { text-indent: 0; }
+  h2 { font-size: 9.4pt; font-weight: normal; text-align: center; margin: 10px 0 4px; letter-spacing: .5px; text-transform: uppercase; page-break-after: avoid; }
+  h3 { font-size: 9.6pt; font-weight: normal; font-style: italic; margin: 7px 0 2px; page-break-after: avoid; }
+  .eq { text-align: center; margin: 4px 0 5px; font-family: "Cambria Math", "Times New Roman", serif; font-size: 9.4pt; }
+  ul.tight, ol.tight { margin: 2px 0 5px; padding-left: 16px; }
+  ul.tight li, ol.tight li { margin-bottom: 2.4px; }
+  figure { margin: 7px 0 8px; break-inside: avoid; page-break-inside: avoid; }
+  figure svg, figure .chart { width: 100%; display: block; }
+  figcaption { font-size: 8.2pt; text-align: center; margin-top: 4px; line-height: 1.25; }
+  .tcap { font-size: 8.1pt; text-align: center; text-transform: uppercase; letter-spacing: .2px; margin: 8px 0 3px; line-height: 1.25; page-break-after: avoid; }
+  table { width: 100%; border-collapse: collapse; font-size: 7.9pt; line-height: 1.22; margin-bottom: 7px; break-inside: avoid; page-break-inside: avoid; }
+  table caption { caption-side: top; }
+  th, td { padding: 2.2px 3px; text-align: left; vertical-align: top; }
+  thead th { border-top: 1.2px solid var(--ink); border-bottom: 0.8px solid var(--ink); font-weight: bold; }
+  tbody tr:last-child td { border-bottom: 1.2px solid var(--ink); }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td.c, th.c { text-align: center; }
+  .small { font-size: 8.3pt; line-height: 1.24; }
+  .refs { font-size: 8.15pt; line-height: 1.24; }
+  .refs p { text-indent: -14px; padding-left: 14px; margin: 0 0 2.6px; text-align: justify; }
+  .refs p:first-of-type { text-indent: -14px; }
+  .kicker { font-variant: small-caps; letter-spacing: .3px; }
+  .chart { border: 0; }
+  .chart .row { display: flex; align-items: center; margin: 3px 0; font-size: 8.2pt; font-family: "Times New Roman", serif; }
+  .chart .lbl { width: 43%; padding-right: 6px; line-height: 1.15; }
+  .chart .barwrap { flex: 1; height: 10px; background: #ececec; border: 0.5px solid #999; }
+  .chart .bar { height: 100%; background: #3b3b3b; }
+  .chart .val { width: 42px; text-align: right; font-size: 8pt; }
+  .note { font-size: 8.2pt; line-height: 1.25; margin-top: 2px; }
+  .avoid { break-inside: avoid; page-break-inside: avoid; }
+  @media print { .cols { column-rule-color: #bbb; } }
+</style>
+</head>
+<body>
+<div class="paper">
+
+  <div class="title-block">
+    <h1>Metacognitive AI Tutor: A Class-Adaptive Web Platform with Knowledge Tracing, Note-to-Course Building, and a Grounded Question-Answering Layer</h1>
+    <div class="authors">
+      <div class="author">
+        <div class="name">Sufiya Tabasum</div>
+        <div class="aff">Department of CSE (Artificial Intelligence &amp; Machine Learning)</div>
+        <div class="aff">R. L. Jalappa Institute of Technology</div>
+        <div class="aff">Bengaluru, Karnataka, India</div>
+        <div class="mail">sufiyatabasum455@gmail.com</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="abstract-box">
+    <p><span class="lab">Abstract —</span> Most online study platforms give every learner the same lesson and the same quiz. They also struggle to tell a learner who is sure and wrong from one who is unsure and right, although these two cases need different help. This paper presents the Metacognitive AI Tutor, a web platform that groups each learner into one of four metacognitive classes (Mastery, Impostor, Blind Spot, and Discovery) from correct and incorrect answers, reported confidence, and response time. Each class has its own study format, question order, feedback style, and knowledge-tracing model. The platform also turns a learner's own notes into a private course. It reads PDFs, scans, photos of pages, Office files, and text in the browser, applies OCR where needed, and builds lessons and questions from the learner's own sentences. A shared natural language processing (NLP) layer answers free-text questions only from real course material, shows the source lesson, and says when it cannot find the topic. On the deployed site the same NLP code runs in a Cloudflare Worker with a D1 database, and on the local server it runs in Node.js with SQLite. We evaluated the NLP layer on 35 hand-labelled questions: all 23 questions asked inside the right course returned the correct lesson and course, all 4 cross-course questions found the right lesson in another course, both course-overview questions listed the real lesson titles, and 5 of 6 out-of-scope questions were refused. Intent classification was correct on 29 of 29 answerable questions. All 22 automated unit checks passed. Mean local response time was 24.5 ms (median 10.3 ms). The evaluation uses a small set of questions written while reading the lessons, so it shows that the platform works as designed; it does not show learning gains for students.</p>
+    <p><span class="lab">Index Terms —</span> metacognition, knowledge tracing, adaptive learning, retrieval-augmented question answering, grounded generation, web application, handwritten notes, optical character recognition.</p>
+  </div>
+
+  <figure style="margin: 2px 0 10px;">
+    <svg viewBox="0 0 720 286" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Layered architecture of the Metacognitive AI Tutor">
+      <defs>
+        <marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#333"/></marker>
+      </defs>
+      <rect x="2" y="4" width="716" height="70" rx="7" fill="#f3f3f3" stroke="#333" stroke-width="1"/>
+      <text x="16" y="26" font-family="Times New Roman" font-size="15" font-weight="bold">Presentation layer (browser)</text>
+      <text x="16" y="46" font-family="Times New Roman" font-size="13">React 18 pages · lesson player · MT assistant panel · upload reader (PDF.js + Tesseract OCR)</text>
+      <text x="16" y="64" font-family="Times New Roman" font-size="13">Writes answers with confidence and time · shows sources, mastery, and feedback by class</text>
+
+      <rect x="2" y="94" width="716" height="94" rx="7" fill="#f3f3f3" stroke="#333" stroke-width="1"/>
+      <text x="16" y="116" font-family="Times New Roman" font-size="15" font-weight="bold">Application layer (same routes in two backends)</text>
+      <text x="16" y="136" font-family="Times New Roman" font-size="13">Node.js + Express + SQLite (local)  |  Cloudflare Worker + D1 (deployed)</text>
+      <text x="16" y="154" font-family="Times New Roman" font-size="13">Auth · courses and quizzes · upload builder · assessments · analysis · badges</text>
+      <text x="16" y="172" font-family="Times New Roman" font-size="13">Shared modules: class algorithms · teaching strategies · mastery (BKT) · NLP layer</text>
+
+      <rect x="2" y="208" width="716" height="74" rx="7" fill="#f3f3f3" stroke="#333" stroke-width="1"/>
+      <text x="16" y="230" font-family="Times New Roman" font-size="15" font-weight="bold">Data layer</text>
+      <text x="16" y="250" font-family="Times New Roman" font-size="13">users · sessions · mastery (course:lesson) · answers · lesson_progress · notes</text>
+      <text x="16" y="268" font-family="Times New Roman" font-size="13">uploads · private custom_courses · attempts and attempt_items · events · badges</text>
+
+      <line x1="360" y1="74" x2="360" y2="92" stroke="#333" stroke-width="1.4" marker-end="url(#ar)"/>
+      <line x1="360" y1="188" x2="360" y2="206" stroke="#333" stroke-width="1.4" marker-end="url(#ar)"/>
+    </svg>
+    <figcaption>Fig. 1. Layered architecture of the Metacognitive AI Tutor. The local server and the deployed Worker share one copy of the content, tracing, and NLP code.</figcaption>
+  </figure>
+
+  <div class="cols">
+
+    <h2>I. Introduction</h2>
+    <p>Learners often misjudge what they know. A learner may give a wrong answer with high confidence, or give a right answer while feeling unsure [1], [2]. These two learners need different help. The first needs a counterexample that breaks the wrong idea. The second needs proof that their first thought was correct. A fixed study plan cannot make this choice, because it sees only right and wrong answers, not how the learner judged those answers.</p>
+    <p>Most course platforms also deliver the same content to every learner, and their question-answering helpers usually return a fixed reply. Recent tools built on large language models can write longer answers, but they may add facts that are not in the lesson and do not always show where an answer came from [10]. The Metacognitive AI Tutor (MT) was built to study a narrower and more testable idea: use the learner's own answers, confidence, and time to pick one of four study classes, then adapt the lessons, questions, feedback, and tutor replies to that class. Every factual statement in a tutor reply must come from lesson text or from material the learner uploaded.</p>
+    <p>This paper describes the working platform and its evaluation. The main contributions are:</p>
+    <ol class="tight">
+      <li>A class detection method that maps correctness, confidence, and response time to four classes and four teaching strategies.</li>
+      <li>Four knowledge-tracing models, one per class. One model (Bayesian Knowledge Tracing) updates the stored mastery value of each topic; the other three are compact rule-based approximations of deep knowledge-tracing ideas that choose study order and predict progress. We state this distinction clearly because it limits the claims we can make.</li>
+      <li>A note-to-course builder that reads PDFs, scanned pages, photographs of handwriting, DOCX, PPTX, and text files in the browser, uses OCR when there is no text layer, and makes lessons and questions from the learner's own wording.</li>
+      <li>A shared, key-free NLP layer with intent classification, lexical retrieval over real course material, a grounded fallback to another course, an honest refusal when no material matches, a library search, and a word-level check of a learner's free-text answer.</li>
+      <li>An authenticated web application with a local Node.js/SQLite server and a deployed Cloudflare Worker/D1 site that share the same content, tracing, and NLP code.</li>
+    </ol>
+    <p>The tutor is a read-only study aid. It does not claim to replace a teacher, and it does not treat a confident answer as proof of knowledge.</p>
+
+    <h2>II. Related Work</h2>
+    <p>Flavell described metacognition as the monitoring and control of one's own thinking [1]. Kruger and Dunning showed that people who perform poorly on a task often overestimate their ability, while strong performers may underestimate it [2]. MT turns this idea into four measurable zones by pairing each answer with a confidence rating and a response time.</p>
+    <p>Knowledge tracing estimates a learner's mastery from a sequence of answers. Bayesian Knowledge Tracing (BKT) keeps a probability that a skill is known and applies a Bayesian update after each answer, followed by a learning transition [3]. Deep Knowledge Tracing (DKT) uses a recurrent network over answer sequences [4]. Graph Knowledge Tracing (GKT) links skills that share concepts [5], and DIMKT includes the difficulty of each question in the estimate [6]. The open-source libraries pyBKT [7] and pyKT [8] make these models easy to compare. MT borrows the ideas of BKT, DKT, GKT, and DIMKT in a small JavaScript implementation. Only BKT is used as a full update rule for the stored mastery score; the other three are simplified rules used for study order, question style, and the matching question generator. They are not trained neural networks.</p>
+    <p>Retrieval-augmented generation (RAG) joins a retrieval step with a text generator so that answers cite source passages [9]. Dense passage retrieval uses learned vectors [11], while classical search ranks documents by term statistics [12]. MT uses a retrieval step without a generator: replies are built from sentences in the retrieved lesson, so every sentence is traceable. Because the project avoids paid APIs and the deployed runtime is a bundled Worker, MT computes its vectors locally with feature hashing over word stems, word pairs, and character trigrams [13] instead of a hosted sentence-embedding model [14].</p>
+    <p>For uploaded material, MT reads documents with PDF.js and Tesseract OCR [15]. Unlike systems that hide their retrieval step, MT returns the lesson title and a score with every answer, and it refuses to answer when no passage passes the match test. Surveys of language-model errors show that unsupported text is a common failure [10]; a refusal is cheaper than a confident wrong answer for a tutoring tool.</p>
+
+    <h2>III. System Architecture</h2>
+    <p>MT is organised into three layers, shown in Fig. 1. The presentation layer is a React 18 single-page application built with Vite. It holds the learner pages: a dashboard, the course catalog, the lesson player, the upload page, assessments, learning analysis, achievements, settings, and the MT assistant panel. File reading for uploads also runs here, in the browser.</p>
+    <p>The application layer is an HTTP API with the same routes in two backends. The local server uses Node.js, Express, and the built-in SQLite module. The deployed site uses a Cloudflare Worker with a D1 database. Both backends import the same modules for curriculum content, class algorithms, teaching strategies, mastery updates, and the NLP pipeline, so a reply from the local server and a reply from the deployed site follow the same rules. The build bundles the Worker with esbuild. No API keys are needed by any part of the NLP layer.</p>
+    <p>The data layer stores accounts, sessions, mastery values per skill, answers, lesson progress, notes, assessment attempts, upload records, private uploaded courses, activity events, and badges. Uploaded courses are stored as a JSON payload of lessons and questions, tied to the learner's account.</p>
+
+    <p><em>Accounts and access.</em> Passwords are stored with a per-user salt: scrypt on the local server and PBKDF2-SHA256 with the Web Crypto API on the Worker. A signed-in session uses a random bearer token. Every chat, search, upload, and progress route requires a valid session. A learner can only read a private uploaded course that belongs to their own account; a request for another learner's course returns 404.</p>
+    <p><em>Built-in library.</em> The shared curriculum contains eight courses: Python, JavaScript, Data Structures and Algorithms, Machine Learning, Web Development, Generative AI and Prompting, Linux, and Business English. Each course has 10 lessons and each lesson has 10 multiple-choice questions, for 80 lessons and 800 questions in total. Catalog entries such as Git, Docker, Cloud, or Interview map to these eight tracks, so every catalog page has real lesson content behind it.</p>
+
+    <h2>IV. Methodology</h2>
+    <h3>A. Class Detection from Answers, Confidence, and Time</h3>
+    <p>Each question in a lesson or an assessment asks the learner to pick an option, rate confidence from 1 to 5, and records the time spent. Reported confidence is mapped to a score from 0.1 (rating 1) to 0.92 (rating 5). Speed is also scored: a response at or below 0.8 of the expected time scores 1.0, up to 1.4 scores 0.8, up to 2.0 scores 0.55, and slower responses score 0.3. Expected times are 22 s for an easy question, 42 s for a medium question, and 78 s for a hard question. The confidence score is</p>
+    <div class="eq">c = 0.75 × reported + 0.25 × speed</div>
+    <p>Each answer falls into one of four zones: correct with c ≥ 0.6 is Mastery, correct with c &lt; 0.6 is Impostor, wrong with c ≥ 0.6 is Blind Spot, and wrong with c &lt; 0.6 is Discovery. The class exam has 10 questions in 10 minutes. The class assigned to the learner is the zone with the most answers in that exam. Three more assessments are available (class confirmation, total reign, and module assessment), each limited to three attempts. A submitted class detection exam unlocks the rest of the application.</p>
+
+    <h3>B. Knowledge Tracing and Study Order</h3>
+    <p>MT defines one knowledge-tracing model for each class (Table I). The mastery table stores one probability per skill, keyed as <em>courseId:lessonId</em>. After each lesson answer, this stored value is updated with the standard BKT rule [3] with parameters p(L<sub>0</sub>) = 0.35, p(learn) = 0.18, p(slip) = 0.08, and p(guess) = 0.22. The posterior after a correct or wrong answer is computed first, and the learning transition is added after it.</p>
+    <p>The four class models in Table I also decide the order of lessons for a course and the style of the question set. Lower mastery rises more after a correct answer in the Mastery model than after a wrong one, which makes the path move quickly past known topics. The Blind Spot model lowers mastery sharply after a confident wrong answer. The Discovery model gives less credit to a correct answer on a hard question. These three update functions are small JavaScript rules that follow the ideas of DKT, GKT, and DIMKT [4]–[6]; they are not trained networks, and the current build writes only BKT values to the mastery table. We keep this wording exact so that no result in this paper is read as a deep knowledge-tracing benchmark.</p>
+
+    <div class="tcap">Table I. Class models, study order, and question style</div>
+    <table>
+      <thead>
+        <tr><th>Class</th><th>Model (source idea)</th><th>Study order</th><th>Question style</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Mastery</td><td>BKT (exact update)</td><td>Hardest level first</td><td>Challenge items, hard before medium</td></tr>
+        <tr><td>Impostor</td><td>DKT (rule-based)</td><td>Easiest level first</td><td>Evidence items, easy wins first</td></tr>
+        <tr><td>Blind Spot</td><td>GKT (rule-based)</td><td>Weak topics first</td><td>Misconception traps first</td></tr>
+        <tr><td>Discovery</td><td>DIMKT (rule-based)</td><td>Authored lesson order</td><td>Guided items with hints</td></tr>
+      </tbody>
+    </table>
+
+    <h3>C. Teaching Strategies</h3>
+    <p>Each class also has a teaching strategy that changes the lesson view, the question selection, and the feedback after an answer. The Mastery class (ASCEND) uses a short rule-only sheet and hard challenge items with concise feedback. The Impostor class (ANCHOR) shows an evidence sheet, starts with three easy items to build proof of competence, and points out what the learner already answered correctly. The Blind Spot class (PRISM) shows a trap map, puts misconception items first, and explains why the wrong option fails with a comparison and a counterexample. The Discovery class (LANTERN) gives a guided path, easy steps with hints, and a step-by-step explanation that ends with a simple picture from daily life, chosen from the topic words of the question.</p>
+    <p>The same question bank is rebuilt for each class, so the learner sees a different order, different hints, and different feedback text while the underlying questions stay tied to the lesson content. A mode switch on the lesson page lets a learner view the same lesson in another class style.</p>
+
+    <h3>D. Building a Private Course from Uploaded Notes</h3>
+    <p>On the upload page, a learner can drop up to six files (25 MB each), or paste text. Text extraction runs in the browser before anything is sent to the server. PDFs are opened with PDF.js. If a page has a text layer of at least 40 letters and digits, the text is used directly. Otherwise the page is rendered to a canvas at scale 2 and read with Tesseract OCR [15]. Image files (PNG, JPG, WEBP, BMP, GIF, TIFF) are read with the same OCR worker. DOCX and PPTX files are unzipped in the browser and the document or slide XML is reduced to text. Plain text, Markdown, CSV, JSON, and HTML are read as text. This design lets a student photograph handwritten notes, and it keeps the OCR cost on the learner's machine rather than on the server.</p>
+    <p>The server then builds lessons from the extracted text when it has at least 120 characters. Headings split the text into sections, and at most eight sections become lessons. If fewer than two sections are found, the text is split into sentences and grouped into two to eight parts. Each lesson keeps the learner's own wording: a title from the heading or first sentence, an introduction from the first two sentences, up to four key points, a small glossary of up to eight terms (a known definition when available, otherwise a real sentence from the text), a source text field, and a YouTube search query. The lesson player shows these as the learner's own study material.</p>
+    <p>Questions are generated from the learner's sentences in the style of their class: challenge, evidence, misconception trap, or scaffold. Four item types are used: fill in the blank with distractors taken from other terms in the same material, context questions that ask which sentence mentions a term, true or false items built from real sentences, and a trap item that replaces one key term in a real sentence with a related term so that one option is false. Each lesson receives at least four and at most 30 questions. All wrong options come from the learner's own text, so the questions stay grounded in what was uploaded.</p>
+
+    <h3>E. The NLP Layer</h3>
+    <p>The NLP layer is a set of plain JavaScript modules in one shared folder. It uses no Node-only APIs, no model files, and no network calls, so the same files run in Express and in the bundled Worker. Table II lists the modules.</p>
+
+    <div class="tcap">Table II. NLP modules and their role</div>
+    <table>
+      <thead><tr><th>Module</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td>preprocess</td><td>Clean text, split sentences and sections, split into overlapping chunks, word stems, stop words, keywords</td></tr>
+        <tr><td>intentClassifier</td><td>Rule patterns for eight intents; remove question words; low confidence becomes "clarify"</td></tr>
+        <tr><td>embeddings</td><td>Local 384-value hashed vector of word stems, word pairs, and character trigrams; cosine similarity</td></tr>
+        <tr><td>retriever</td><td>Topic-word gate plus cosine score; weak matches are dropped</td></tr>
+        <tr><td>corpus</td><td>Builds lesson chunks from built-in courses, learner uploads, and one overview entry per course</td></tr>
+        <tr><td>tutor</td><td>Builds the reply from retrieved sentences; class framing; quiz; study guidance; answer check</td></tr>
+        <tr><td>search</td><td>Library search over lessons and courses with a short snippet</td></tr>
+        <tr><td>chat</td><td>Input limits, ownership check, weak-topic loading, per-user rate limit</td></tr>
+      </tbody>
+    </table>
+
+    <p><em>Intent.</em> A message is matched against phrase rules for eight intents: explain, define, summarize, example, quiz, check-answer, study guidance, and clarify. The intent with the most matches wins, and the margin over the next intent gives a confidence value. A weak result falls back to "clarify". Leading question phrases such as "what is", "explain", or "quiz me on" are removed, leaving the topic for retrieval.</p>
+    <p><em>Vector and retrieval.</em> Each text is turned into a 384-value vector by signed feature hashing [13]. Word stems receive weight 1, adjacent word pairs 0.55, and character trigrams 0.35. The vector is L2-normalised. Retrieval does not trust the vector alone. A chunk is considered only when enough of the question's topic words appear in its title or text, using word stems or a shared prefix of at least four letters (so "recurs" meets "recursion" and "recursive"). A match in the title and text counts 1.1, in the title only 1.0, in the text only 0.9. A chunk passes when the weighted overlap ratio is at least 0.5 or at least two topic words match. Passing chunks are scored as 0.55 × cosine + 0.9 × overlap, and chunks below 0.4 are dropped. The gate keeps unrelated questions from finding a match by accident; the vector score ranks the chunks that pass.</p>
+    <p><em>Corpus.</em> Lesson chunks are built when a question arrives, from the learner's current course and the learner's own uploaded courses. Built-in courses include one overview chunk with the course name and its lesson titles. Uploaded chunks are built only from courses that belong to the signed-in learner, and the answer key is not copied into the chunk. No new database table or migration is needed.</p>
+    <p><em>Reply rules.</em> Explanations quote the sentences of the top chunk that best match the topic and always name the source lesson. The reply is wrapped in a short frame for the learner's class; for example, the Blind Spot frame asks the learner to check the common mix-up first. A quiz request returns a real multiple-choice question from the matched lesson without the answer key. A study-guidance request lists the lowest mastery topics with their real titles and percentages. If the current course has no match, MT tries every built-in course and the learner's uploads; when a lesson from another course is used, the reply names that course. If the question names a course itself ("What is machine learning?"), MT lists the real lesson titles of that course. If nothing matches, MT says that it could not find the topic and does not guess.</p>
+    <p><em>Check my answer.</em> For a message such as "Check my answer: closures keep a reference to the variable", the tutor pulls the learner's answer from the message, finds the closest lesson sentence, and counts the share of the answer's key words that appear in that sentence. The reply gives the percentage, names up to three missing words, quotes the lesson sentence, and always ends with "This is a word check, not a full grade." Word overlap cannot detect meaning, negation, or swapped order, so MT never presents the result as a mark.</p>
+    <p><em>Library search and limits.</em> The top bar search and the notes search on the course page use the same word matching. The top bar search calls an authenticated route that searches every built-in course and the learner's own uploads, and returns a lesson or a course with a snippet. Chat requests are limited to 1000 characters per message and the last ten history items of at most 500 characters each, with at most 30 requests per minute per user. Answers are deterministic: there is no sampling, so the same question and the same data always give the same reply.</p>
+
+    <h2>V. Experimental Setup</h2>
+    <p>All measurements reported here were made on one laptop running Node.js 24.19.0 with the local Express server and SQLite database. The delivered application is also deployed as a public Cloudflare Worker site with D1, built from the same shared modules. The application code is about 14,000 lines of JavaScript and JSX, not counting the reference material and the generated build files.</p>
+    <p>Two evaluations were run. The first is the unit check script <em>test-nlp.mjs</em>, which has 22 checks covering text cleaning, chunking, keywords, vector normalisation, the eight intents, question-word removal, retrieval on a built-in lesson and on an uploaded lesson, refusal on an unrelated question, quiz output without the answer key, study guidance from real mastery rows, the 404 rule for another learner's course, input limits, cross-course fallback, course overview, answer extraction, answer checking, and library search.</p>
+    <p>The second is a hand-labelled question set of 35 items, run by <em>eval-nlp.mjs</em> through the same <em>answerChat()</em> function that serves the chat endpoint. The items are split into four groups. The 23 in-course items are asked inside the correct course and expect a specific lesson. The 4 cross-course items are asked inside a course that does not teach the topic and expect a specific lesson in another course (for example, "Explain recursion" asked in the Python course should return the DSA lesson "Recursion and backtracking"). The 2 overview items name a course and expect the course title and its lesson list. The 6 out-of-scope items ask about topics that no course covers (for example, a chocolate cake recipe or photosynthesis) and succeed only when MT refuses with no source. A reply is counted as correct when it is grounded, the top source lesson and course match the label, and the source list is non-empty for lesson items. Intent accuracy is counted on the 29 questions that have a labelled intent. Each item is also timed on a single run after one warm-up call; the timer includes corpus building.</p>
+    <p>The labels were written by the author while reading the lesson titles, and the same person wrote the system. This is a functional evaluation, not a blind or user study. No students were tested, no real classroom was involved, and no comparison with another tutor was made. The full question set and the script are in the repository so that others can repeat or extend the test.</p>
+
+    <h2>VI. Results</h2>
+    <p>Table III reports the results by group, and Fig. 2 compares the main percentages. All 23 in-course questions returned the expected lesson and course. All four cross-course questions found the correct lesson in another course and named that course in the reply. Both overview questions listed the real lesson titles. Five of the six out-of-scope questions were refused. Intent classification was correct for all 29 answerable questions, and the overall success rate was 34 of 35 (97.1%).</p>
+
+    <div class="tcap">Table III. NLP evaluation on the 35-question hand-labelled set</div>
+    <table>
+      <thead><tr><th>Group</th><th class="num">Items</th><th class="num">Correct</th><th class="num">Rate (%)</th></tr></thead>
+      <tbody>
+        <tr><td>In-course (right course)</td><td class="num">23</td><td class="num">23</td><td class="num">100.0</td></tr>
+        <tr><td>Cross-course (found in another course)</td><td class="num">4</td><td class="num">4</td><td class="num">100.0</td></tr>
+        <tr><td>Course overview (names the course)</td><td class="num">2</td><td class="num">2</td><td class="num">100.0</td></tr>
+        <tr><td>Out-of-scope (must refuse)</td><td class="num">6</td><td class="num">5</td><td class="num">83.3</td></tr>
+        <tr><td>Intent label (answerable questions)</td><td class="num">29</td><td class="num">29</td><td class="num">100.0</td></tr>
+        <tr><td><b>All questions</b></td><td class="num"><b>35</b></td><td class="num"><b>34</b></td><td class="num"><b>97.1</b></td></tr>
+      </tbody>
+    </table>
+
+    <figure>
+      <div class="chart" role="img" aria-label="Horizontal bar chart of evaluation results">
+        <div class="row"><div class="lbl">In-course</div><div class="barwrap"><div class="bar" style="width:100%"></div></div><div class="val">100.0</div></div>
+        <div class="row"><div class="lbl">Cross-course</div><div class="barwrap"><div class="bar" style="width:100%"></div></div><div class="val">100.0</div></div>
+        <div class="row"><div class="lbl">Course overview</div><div class="barwrap"><div class="bar" style="width:100%"></div></div><div class="val">100.0</div></div>
+        <div class="row"><div class="lbl">Out-of-scope refusal</div><div class="barwrap"><div class="bar" style="width:83.3%"></div></div><div class="val">83.3</div></div>
+        <div class="row"><div class="lbl">Overall (34 of 35)</div><div class="barwrap"><div class="bar" style="width:97.1%"></div></div><div class="val">97.1</div></div>
+      </div>
+      <figcaption>Fig. 2. Success rate (percent) by group on the 35-question evaluation set. Intent accuracy (29 of 29) is not shown.</figcaption>
+    </figure>
+
+    <div class="tcap">Table IV. Local response time of answerChat() in milliseconds</div>
+    <table>
+      <thead><tr><th>Measure</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Maximum</th></tr></thead>
+      <tbody>
+        <tr><td>35 questions, one run after warm-up</td><td class="num">24.52</td><td class="num">10.28</td><td class="num">77.59</td></tr>
+      </tbody>
+    </table>
+
+    <p>Response time was low on the local machine (Table IV). The median reply took about 10 ms, and the slowest took about 78 ms; the larger times appear on the first questions that search all courses after a miss, and on questions whose reply quotes longer sentences. These timings were taken with the local Node.js server and SQLite. They do not measure network delay or the deployed Worker, which was not timed for this paper.</p>
+    <p>The single refusal failure is instructive. The question "How do I fix my car engine?" was matched to the Machine Learning lesson "Feature engineering and preprocessing" because the stem "engine" matches the start of "engineering", and the word "fix" also appears in that lesson text. Two matched words were enough to pass the gate. This shows the main weakness of word-level matching: words that look alike can belong to unrelated topics. We did not remove words or tune thresholds to hide this case.</p>
+    <p>Unit checks passed 22 of 22. They include the negative case "What is the recipe for chocolate cake?" in a course with no match, ownership blocking for another learner's uploaded course, and input caps. During development, the same behaviour was also checked through the live preview site with HTTP requests: the search route returned 401 without a session, returned the closures lesson for "closures", returned the Machine Learning course for "machine learning", and chat returned the named course lesson for "Explain recursion" asked inside the Python course. These checks confirm the routes work after deployment; they are not a substitute for user testing.</p>
+
+    <h2>VII. Discussion and Limitations</h2>
+    <p>The results support three observations. First, a clear refusal path is practical. MT answered 29 of 29 in-scope questions with a correct source and refused five of six unrelated questions, which is the behaviour a study aid needs before it can be trusted. Second, the fallback to another course removes a common frustration. A learner who is reading Python can ask about recursion and receive the DSA lesson with its course name, instead of a dead end. Third, the class-adaptive parts are inexpensive to run: the whole reply, including corpus building, stays far below a second on one CPU.</p>
+    <p>There are several limitations. The evaluation is small (35 questions), written by the same person who built the system, and run once on one laptop. It shows that the pipeline behaves as designed on these inputs. It does not estimate performance on other subjects, other languages, or real learners, and it says nothing about learning gains. A classroom study with pre- and post-tests, confidence calibration measures, and a control group is still needed.</p>
+    <p>The retrieval method compares words and word pieces, not meaning. It can miss a correct lesson when the question uses different words ("How does a computer learn using examples?" does not match the Machine Learning lessons), and it can match an unrelated lesson when word stems overlap (the "car engine" example). The hashed 384-value vector adds ranking signal but no synonyms. A semantic embedding model would address both problems, at the cost of model size, download, or API fees; the code keeps a single <em>embed()</em> function so that this swap stays local.</p>
+    <p>The check-my-answer reply counts shared words. A wrong statement that reuses lesson words can score high; for example, "a closure keeps the value" scored 100% of its key words against the lesson sentence even though the lesson says the closure keeps a reference to the variable, not a copy of its value. The tutor reduces this risk by always quoting the sentence and calling the result a word check, but it cannot grade meaning.</p>
+    <p>On knowledge tracing, only the stored mastery value uses the standard BKT update. The other three class models are compact rules, and the class itself comes from a 10-question exam and self-reported confidence. Confidence ratings are noisy, the zone cut-off of 0.6 is a design choice, and the class is not re-checked after the first exam unless the learner takes another assessment. The uploaded-course builder is template based, so very noisy OCR text or unusual layouts can produce awkward questions; OCR also works best on clear, printed English, and cursive handwriting or formulas may be misread. Finally, the browser OCR model is downloaded on first use, which needs a network connection and adds start-up time.</p>
+
+    <h2>VIII. Conclusion and Future Work</h2>
+    <p>This paper presented the Metacognitive AI Tutor, a working web platform that adapts lessons to a learner's metacognitive class, turns personal notes into private courses, and answers questions only from real course material. The platform runs as a React application with two backends that share one set of content, tracing, teaching, and NLP modules. On a 35-question evaluation set, the NLP layer returned the correct lesson in all in-course and cross-course cases, listed real lesson titles for course questions, refused five of six out-of-scope questions, and classified every labelled intent correctly. All 22 unit checks passed, and local replies averaged 24.5 ms.</p>
+    <p>These numbers describe a prototype on a small hand-made test set. The next steps follow directly from the limitations. We plan to replace the hashed vector with a semantic embedding model behind the same retriever, improve refusal with a stronger gate while keeping the no-guess rule, and study the check-answer feature with human-marked answers. We also plan to move from rule-based class models to trained or calibrated knowledge-tracing models, validate class detection with real learners, and run a classroom study that measures both learning and confidence calibration. Further work includes stronger handwriting and formula OCR, a reviewed question generator for uploaded material, and a teacher view for checking generated courses.</p>
+
+    <h2>References</h2>
+    <div class="refs">
+      <p>[1] J. H. Flavell, "Metacognition and cognitive monitoring: A new area of cognitive–developmental inquiry," <i>American Psychologist</i>, vol. 34, no. 10, pp. 906–911, 1979.</p>
+      <p>[2] J. Kruger and D. Dunning, "Unskilled and unaware of it: How difficulties in recognizing one's own incompetence lead to inflated self-assessments," <i>Journal of Personality and Social Psychology</i>, vol. 77, no. 6, pp. 1121–1134, 1999.</p>
+      <p>[3] A. T. Corbett and J. R. Anderson, "Knowledge tracing: Modeling the acquisition of procedural knowledge," <i>User Modeling and User-Adapted Interaction</i>, vol. 4, no. 4, pp. 253–278, 1994.</p>
+      <p>[4] C. Piech <i>et al.</i>, "Deep knowledge tracing," in <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, 2015.</p>
+      <p>[5] H. Nakagawa, Y. Iwasawa, and Y. Matsuo, "Graph-based knowledge tracing: Modeling student proficiency using graph neural network," in <i>Proc. IEEE/WIC/ACM Int. Conf. on Web Intelligence</i>, 2019.</p>
+      <p>[6] S. Shen <i>et al.</i>, "Assessing student's dynamic knowledge state by exploring the question difficulty effect," in <i>Proc. 45th Int. ACM SIGIR Conf.</i>, 2022.</p>
+      <p>[7] A. Badrinath, F. Wang, and Z. A. Pardos, "pyBKT: An accessible Python library of Bayesian Knowledge Tracing models," in <i>Proc. 14th Int. Conf. on Educational Data Mining (EDM)</i>, 2021, pp. 468–474.</p>
+      <p>[8] Z. Liu, Q. Liu, J. Chen, S. Huang, J. Tang, and W. Luo, "pyKT: A Python library to benchmark deep learning based knowledge tracing models," in <i>NeurIPS Datasets and Benchmarks Track</i>, 2022.</p>
+      <p>[9] P. Lewis <i>et al.</i>, "Retrieval-augmented generation for knowledge-intensive NLP tasks," in <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, 2020.</p>
+      <p>[10] Z. Ji <i>et al.</i>, "Survey of hallucination in natural language generation," <i>ACM Computing Surveys</i>, vol. 55, no. 12, pp. 1–38, 2023.</p>
+      <p>[11] V. Karpukhin <i>et al.</i>, "Dense passage retrieval for open-domain question answering," in <i>Proc. Conf. on Empirical Methods in Natural Language Processing (EMNLP)</i>, 2020.</p>
+      <p>[12] S. Robertson and H. Zaragoza, "The probabilistic relevance framework: BM25 and beyond," <i>Foundations and Trends in Information Retrieval</i>, vol. 3, no. 4, pp. 333–389, 2009.</p>
+      <p>[13] K. Weinberger, A. Dasgupta, J. Langford, A. Smola, and J. Attenberg, "Feature hashing for large scale multitask learning," in <i>Proc. 26th Int. Conf. on Machine Learning (ICML)</i>, 2009.</p>
+      <p>[14] N. Reimers and I. Gurevych, "Sentence-BERT: Sentence embeddings using Siamese BERT-networks," in <i>Proc. Conf. on Empirical Methods in Natural Language Processing (EMNLP)</i>, 2019.</p>
+      <p>[15] R. Smith, "An overview of the Tesseract OCR engine," in <i>Proc. 9th Int. Conf. on Document Analysis and Recognition (ICDAR)</i>, 2007, pp. 629–633.</p>
+      <p>[16] C. D. Manning, P. Raghavan, and H. Schütze, <i>Introduction to Information Retrieval</i>. Cambridge, U.K.: Cambridge University Press, 2008.</p>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>
