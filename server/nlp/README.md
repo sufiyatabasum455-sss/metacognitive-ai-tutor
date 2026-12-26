@@ -24,7 +24,11 @@ Cloudflare Worker, so there is one version of the logic.
 - `corpus.js` - builds chunks from the built-in curriculum and from the learner's own uploads.
   It also adds one overview entry per course (course name and real lesson titles).
 - `tutor.js` - builds the reply, keeps every fact inside the retrieved text, and adapts the
-  framing to the four metacognitive classes.
+  framing to the four metacognitive classes. For a check-answer message it pulls out the
+  learner's own answer and compares its key words with the lesson sentence. It says
+  "This is a word check, not a full grade", because word overlap cannot read meaning.
+- `search.js` - library search. Finds lessons and courses in the learner's own view of the
+  library with the same retriever.
 - `chat.js` - request limits, ownership checks, weak-topic loading and a per-user rate limit.
 
 ## Endpoint
@@ -54,6 +58,13 @@ Response:
 None. The pipeline uses no external service, so there are no keys to set. It runs the same
 on `npm run dev` and on the deployed Worker.
 
+## Where NLP is used
+
+- MT chat: `POST /api/mt/chat`.
+- Top bar search: `POST /api/library/search`. It searches every built-in course and the
+  learner's own uploads, and returns a lesson or a course with a snippet.
+- Study material notes search on the course page: same word stems and ranking, in the browser.
+
 ## Matching order
 
 1. Search the learner's current course (and their own uploads).
@@ -70,8 +81,10 @@ on `npm run dev` and on the deployed Worker.
   without shared words may not be found. In that case MT says it could not find the topic
   instead of guessing. For example, "How does a computer learn using examples?" does not
   match the Machine Learning lessons because they share no content words.
-- Free-text answer grading, generated questions and a hosted language model are not part of
-  this step.
+- The check-answer reply counts shared words. It does not detect meaning, negation or a
+  swapped order. A wrong answer that reuses the same words can score high, so the reply
+  always shows the lesson sentence and calls itself a word check.
+- Generated questions and a hosted language model are not part of this step.
 - If an AI provider is added later, replace `embed()` in `embeddings.js` and the reply
   builder in `tutor.js`. Keep `sources` and the `grounded` flag.
 

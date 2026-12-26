@@ -20,6 +20,8 @@ import { prepareQuestions, studyPlan, explanationFor } from '../server/classStra
 import { updateMastery, masteryOf, confidenceScore, zoneFor, expectedSeconds, classFromZones, levelFromXp } from './tracing.js'
 import { defineTerm, hasDefinition } from '../server/content/glossary.js'
 import { parseChatBody, ownCoursesFromRows, answerChat, createRateLimiter } from '../server/nlp/chat.js'
+import { allCourseChunks, uploadedChunks } from '../server/nlp/corpus.js'
+import { searchLibrary } from '../server/nlp/search.js'
 
 const VALID_CLASSES = new Set(['mastery', 'impostor', 'blindspot', 'discovery'])
 const modeOf = (url, user) => {
@@ -988,6 +990,15 @@ add('GET', '/api/me/gamification', async ({ user }) => {
     earned: every.filter((b) => b.earned).length,
     total: every.length,
   })
+})
+
+/* Library search: same NLP pipeline as MT, with this learner's own uploads only. */
+add('POST', '/api/library/search', async ({ user, body }) => {
+  const q = String(body?.q || '').trim().slice(0, 200)
+  if (q.length < 2) return json({ results: [] })
+  const rows = await all('SELECT id, title, payload FROM custom_courses WHERE user_id = ? ORDER BY id DESC LIMIT 5', user.id)
+  const chunks = [...allCourseChunks(), ...uploadedChunks(ownCoursesFromRows(rows))]
+  return json({ results: searchLibrary(q, chunks) })
 })
 
 /* MT chat: same NLP pipeline as the Node server, with D1 data. */

@@ -3980,6 +3980,52 @@ function bestSentences(chunk, queryTerms, limit = 2) {
   const picked = matched.sort((a, b) => b.hits - a.hits || b.sentence.length - a.sentence.length).slice(0, limit).sort((a, b) => a.i - b.i);
   return picked.map((r) => clip(r.sentence));
 }
+var sameTerm = (a, b) => a === b || a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a));
+function readableTerms(text) {
+  const out = /* @__PURE__ */ new Map();
+  for (const word of tokenize(text)) {
+    if (word.length <= 2 || STOP_WORDS.has(word)) continue;
+    const key = stem(word);
+    if (key.length <= 1 || STOP_WORDS.has(key)) continue;
+    if (!out.has(key)) out.set(key, word);
+  }
+  return out;
+}
+var ANSWER_LEAD = [
+  /^\s*(is|was)\s+(my|this|the)\s+(answer|explanation)\s+(correct|right|ok|okay)\b\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*(check|grade|mark|review)\s+(my|this|the)\s+(answer|work|explanation)\b\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*(did|do)\s+i\s+(get|got)?\s*(this|it)?\s*(right|correct)?\b\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*am\s+i\s+(right|correct)\b\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*is\s+(it|this)\s+(correct|right)\b\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*my\s+answer\s+(is\b)?\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*answer\s*[:\-\u2013\u2014]\s*/i
+];
+var ANSWER_TAIL = /\b(is\s+(my|this|the)\s+(answer|explanation)\s+(correct|right)|check\s+my\s+(answer|work|explanation)|am\s+i\s+(right|correct)|did\s+i\s+get\s+(it|this)?\s*right|is\s+(it|this)\s+(correct|right))\b[?.!\s]*$/i;
+function extractAnswer(message) {
+  let text = String(message || "").trim();
+  const tail = text.search(ANSWER_TAIL);
+  if (tail > 12) {
+    text = text.slice(0, tail);
+  } else {
+    for (let pass = 0; pass < 2; pass += 1) {
+      for (const re of ANSWER_LEAD) text = text.replace(re, "");
+    }
+  }
+  return text.replace(/^[\s,;:\-\u2013\u2014]+|[\s,;:\-\u2013\u2014?!.]+$/g, "").replace(/\s+/g, " ").trim();
+}
+function compareWords(answer, sentence) {
+  const mine = readableTerms(answer);
+  const theirs = [...new Set(contentWords(sentence))];
+  const terms = [...mine.keys()];
+  if (!terms.length) return { overlap: 0, missing: [] };
+  const missing = [];
+  let found = 0;
+  for (const term of terms) {
+    if (theirs.some((other) => sameTerm(term, other))) found += 1;
+    else missing.push(mine.get(term));
+  }
+  return { overlap: found / terms.length, missing };
+}
 var sourcesOf = (ranked) => {
   const seen = /* @__PURE__ */ new Set();
   const out = [];
@@ -4090,13 +4136,62 @@ function tutorReply({ message, history = [], classKey = "discovery", chunks = []
   let intent = intentInfo.intent;
   const query = queryText(message);
   if (intent === "check_answer") {
-    const ranked2 = rankChunks(query, chunks, { topK: 2 });
-    const body2 = ranked2.length ? `Here is the idea again so you can check yourself. From ${SOURCE_LABEL(ranked2[0], currentCourseId)}: \u201C${bestSentences(ranked2[0], contentWords(query), 2).join(" ")}\u201D` : "I only answer from your course material right now, and I could not find this topic there.";
+    const answer = extractAnswer(message);
+    if ([...readableTerms(answer)].length < 2) {
+      return {
+        reply: `${frame.lead} Put your answer in the same message and I will compare it with the lesson text. For example: \u201CCheck my answer: a closure keeps a reference to the variable.\u201D`,
+        intent: "check_answer",
+        confidence: intentInfo.confidence,
+        grounded: false,
+        sources: [],
+        suggestions: frame.suggestions
+      };
+    }
+    const ranked2 = rankChunks(answer, chunks, { topK: 2 });
+    if (!ranked2.length) {
+      return {
+        reply: `${frame.lead} I only answer from your course material right now, and I could not find this topic there.`,
+        intent: "check_answer",
+        confidence: intentInfo.confidence,
+        grounded: false,
+        sources: [],
+        suggestions: frame.suggestions
+      };
+    }
+    const top2 = ranked2[0];
+    const label = SOURCE_LABEL(top2, currentCourseId);
+    const sentences = splitSentences(top2.content).filter((s) => contentWords(s).length >= 3);
+    let best = null;
+    for (const sentence of sentences) {
+      const row = compareWords(answer, sentence);
+      if (!best || row.overlap > best.overlap) best = { ...row, sentence };
+    }
+    if (!best) {
+      return {
+        reply: `${frame.lead} ${label} has no sentence to compare with. Open the lesson and read the rule before you answer.`,
+        intent: "check_answer",
+        confidence: intentInfo.confidence,
+        grounded: true,
+        sources: sourcesOf(ranked2),
+        suggestions: frame.suggestions
+      };
+    }
+    const percent = Math.round(best.overlap * 100);
+    let verdict;
+    if (best.overlap >= 0.6) {
+      verdict = `Your answer uses ${percent}% of the key words from this lesson. Check that your meaning matches the sentence.`;
+    } else if (best.overlap >= 0.3) {
+      const missing = best.missing.slice(0, 3).join(", ");
+      verdict = `Your answer shares ${percent}% of its key words with this lesson.${missing ? ` Missing: ${missing}.` : ""} Check your meaning against the sentence.`;
+    } else {
+      verdict = "Your answer shares few key words with this lesson. Read the sentence and compare it with your answer.";
+    }
+    const quote = `From ${label}: \u201C${clip(best.sentence, 260)}\u201D`;
     return {
-      reply: `${frame.lead} I cannot grade free-text answers yet. ${body2}`,
+      reply: `${frame.lead} ${verdict} ${quote} This is a word check, not a full grade.`,
       intent: "check_answer",
       confidence: intentInfo.confidence,
-      grounded: ranked2.length > 0,
+      grounded: true,
       sources: sourcesOf(ranked2),
       suggestions: frame.suggestions
     };
@@ -4258,6 +4353,63 @@ function createRateLimiter({ limit = 30, windowMs = 6e4 } = {}) {
     hits.set(key, list);
     return true;
   };
+}
+
+// server/nlp/search.js
+var clip2 = (text, n = 140) => {
+  const s = String(text || "").replace(/\s+/g, " ").trim();
+  return s.length > n ? `${s.slice(0, n - 1).replace(/[\s,;:.!?]+$/, "")}\u2026` : s;
+};
+var sharesWord = (a, b) => a === b || a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a));
+function snippetOf(chunk, queryTerms) {
+  const sentences = splitSentences(chunk.content);
+  if (!sentences.length) return clip2(chunk.content);
+  let best = { sentence: sentences[0], hits: 0 };
+  for (const sentence of sentences) {
+    const words2 = contentWords(sentence);
+    const hits = queryTerms.filter((t) => words2.some((w) => sharesWord(t, w))).length;
+    if (hits > best.hits) best = { sentence, hits };
+  }
+  return clip2(best.sentence);
+}
+function searchLibrary(query, chunks = [], { limit = 8 } = {}) {
+  const raw = String(query || "").trim().slice(0, 200);
+  if (raw.length < 2 || !Array.isArray(chunks) || !chunks.length) return [];
+  const q10 = queryText(raw);
+  const ranked = rankChunks(q10, chunks, { topK: limit * 2 });
+  const queryTerms = [...new Set(contentWords(q10))];
+  const seen = /* @__PURE__ */ new Set();
+  const results = [];
+  for (const chunk of ranked) {
+    const key = chunk.overview ? `course:${chunk.courseId}` : `${chunk.courseId}:${chunk.lessonId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (chunk.overview) {
+      results.push({
+        kind: "course",
+        courseId: chunk.courseId,
+        lessonId: "",
+        title: chunk.title,
+        courseTitle: chunk.courseTitle || chunk.title,
+        snippet: `Course with ${(chunk.lessonTitles || []).length} lessons`,
+        owner: "curriculum",
+        score: chunk.score
+      });
+    } else {
+      results.push({
+        kind: "lesson",
+        courseId: chunk.courseId,
+        lessonId: chunk.lessonId,
+        title: chunk.title,
+        courseTitle: chunk.courseTitle || (chunk.owner === "upload" ? "Uploaded course" : ""),
+        snippet: snippetOf(chunk, queryTerms),
+        owner: chunk.owner,
+        score: chunk.score
+      });
+    }
+    if (results.length >= limit) break;
+  }
+  return results;
 }
 
 // worker/app.js
@@ -5147,6 +5299,13 @@ add("GET", "/api/me/gamification", async ({ user }) => {
     earned: every.filter((b) => b.earned).length,
     total: every.length
   });
+});
+add("POST", "/api/library/search", async ({ user, body }) => {
+  const q10 = String(body?.q || "").trim().slice(0, 200);
+  if (q10.length < 2) return json({ results: [] });
+  const rows = await all("SELECT id, title, payload FROM custom_courses WHERE user_id = ? ORDER BY id DESC LIMIT 5", user.id);
+  const chunks = [...allCourseChunks(), ...uploadedChunks(ownCoursesFromRows(rows))];
+  return json({ results: searchLibrary(q10, chunks) });
 });
 var chatLimiter = createRateLimiter({ limit: 30, windowMs: 6e4 });
 add("POST", "/api/mt/chat", async ({ user, body }) => {

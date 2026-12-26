@@ -4,7 +4,7 @@
    invents course facts. Answers are framed with the learner's metacognitive class. */
 import { classifyIntent, queryText } from './intentClassifier.js'
 import { rankChunks } from './retriever.js'
-import { splitSentences, contentWords } from './preprocess.js'
+import { splitSentences, contentWords, tokenize, stem, STOP_WORDS } from './preprocess.js'
 
 const CLASS_FRAME = {
   mastery: {
@@ -73,6 +73,64 @@ function bestSentences(chunk, queryTerms, limit = 2) {
     .slice(0, limit)
     .sort((a, b) => a.i - b.i)
   return picked.map((r) => clip(r.sentence))
+}
+
+const sameTerm = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)))
+
+/* Readable form of each content term, so a reply can name the missing words. */
+function readableTerms(text) {
+  const out = new Map()
+  for (const word of tokenize(text)) {
+    if (word.length <= 2 || STOP_WORDS.has(word)) continue
+    const key = stem(word)
+    if (key.length <= 1 || STOP_WORDS.has(key)) continue
+    if (!out.has(key)) out.set(key, word)
+  }
+  return out
+}
+
+const ANSWER_LEAD = [
+  /^\s*(is|was)\s+(my|this|the)\s+(answer|explanation)\s+(correct|right|ok|okay)\b\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*(check|grade|mark|review)\s+(my|this|the)\s+(answer|work|explanation)\b\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*(did|do)\s+i\s+(get|got)?\s*(this|it)?\s*(right|correct)?\b\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*am\s+i\s+(right|correct)\b\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*is\s+(it|this)\s+(correct|right)\b\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*my\s+answer\s+(is\b)?\s*[?:,\-\u2013\u2014]*\s*/i,
+  /^\s*answer\s*[:\-\u2013\u2014]\s*/i,
+]
+
+const ANSWER_TAIL =
+  /\b(is\s+(my|this|the)\s+(answer|explanation)\s+(correct|right)|check\s+my\s+(answer|work|explanation)|am\s+i\s+(right|correct)|did\s+i\s+get\s+(it|this)?\s*right|is\s+(it|this)\s+(correct|right))\b[?.!\s]*$/i
+
+/** Pulls the learner's own answer out of a check-answer message.
+    Works when the answer comes after the question or before it. */
+export function extractAnswer(message) {
+  let text = String(message || '').trim()
+  const tail = text.search(ANSWER_TAIL)
+  if (tail > 12) {
+    text = text.slice(0, tail)
+  } else {
+    for (let pass = 0; pass < 2; pass += 1) {
+      for (const re of ANSWER_LEAD) text = text.replace(re, '')
+    }
+  }
+  return text.replace(/^[\s,;:\-\u2013\u2014]+|[\s,;:\-\u2013\u2014?!.]+$/g, '').replace(/\s+/g, ' ').trim()
+}
+
+/** Compares a learner's answer with one lesson sentence by their content words.
+    Returns share of answer terms found, and the readable terms that are missing. */
+function compareWords(answer, sentence) {
+  const mine = readableTerms(answer)
+  const theirs = [...new Set(contentWords(sentence))]
+  const terms = [...mine.keys()]
+  if (!terms.length) return { overlap: 0, missing: [] }
+  const missing = []
+  let found = 0
+  for (const term of terms) {
+    if (theirs.some((other) => sameTerm(term, other))) found += 1
+    else missing.push(mine.get(term))
+  }
+  return { overlap: found / terms.length, missing }
 }
 
 /* Source list for the UI: strongest first, one entry per lesson. */
@@ -198,16 +256,63 @@ export function tutorReply({ message, history = [], classKey = 'discovery', chun
   const query = queryText(message)
 
   if (intent === 'check_answer') {
-    /* Free-text grading is not enabled yet. Do not pretend to grade it. */
-    const ranked = rankChunks(query, chunks, { topK: 2 })
-    const body = ranked.length
-      ? `Here is the idea again so you can check yourself. From ${SOURCE_LABEL(ranked[0], currentCourseId)}: “${bestSentences(ranked[0], contentWords(query), 2).join(' ')}”`
-      : 'I only answer from your course material right now, and I could not find this topic there.'
+    /* A word-level check against the lesson text. MT does not claim a full grade. */
+    const answer = extractAnswer(message)
+    if ([...readableTerms(answer)].length < 2) {
+      return {
+        reply: `${frame.lead} Put your answer in the same message and I will compare it with the lesson text. For example: “Check my answer: a closure keeps a reference to the variable.”`,
+        intent: 'check_answer',
+        confidence: intentInfo.confidence,
+        grounded: false,
+        sources: [],
+        suggestions: frame.suggestions,
+      }
+    }
+    const ranked = rankChunks(answer, chunks, { topK: 2 })
+    if (!ranked.length) {
+      return {
+        reply: `${frame.lead} I only answer from your course material right now, and I could not find this topic there.`,
+        intent: 'check_answer',
+        confidence: intentInfo.confidence,
+        grounded: false,
+        sources: [],
+        suggestions: frame.suggestions,
+      }
+    }
+    const top = ranked[0]
+    const label = SOURCE_LABEL(top, currentCourseId)
+    const sentences = splitSentences(top.content).filter((s) => contentWords(s).length >= 3)
+    let best = null
+    for (const sentence of sentences) {
+      const row = compareWords(answer, sentence)
+      if (!best || row.overlap > best.overlap) best = { ...row, sentence }
+    }
+    if (!best) {
+      return {
+        reply: `${frame.lead} ${label} has no sentence to compare with. Open the lesson and read the rule before you answer.`,
+        intent: 'check_answer',
+        confidence: intentInfo.confidence,
+        grounded: true,
+        sources: sourcesOf(ranked),
+        suggestions: frame.suggestions,
+      }
+    }
+    const percent = Math.round(best.overlap * 100)
+    let verdict
+    if (best.overlap >= 0.6) {
+      verdict = `Your answer uses ${percent}% of the key words from this lesson. Check that your meaning matches the sentence.`
+    } else if (best.overlap >= 0.3) {
+      const missing = best.missing.slice(0, 3).join(', ')
+      verdict = `Your answer shares ${percent}% of its key words with this lesson.${missing ? ` Missing: ${missing}.` : ''} Check your meaning against the sentence.`
+    } else {
+      verdict = 'Your answer shares few key words with this lesson. Read the sentence and compare it with your answer.'
+    }
+    const quote = `From ${label}: “${clip(best.sentence, 260)}”`
     return {
-      reply: `${frame.lead} I cannot grade free-text answers yet. ${body}`,
+      reply: `${frame.lead} ${verdict} ${quote} This is a word check, not a full grade.`,
       intent: 'check_answer',
       confidence: intentInfo.confidence,
-      grounded: ranked.length > 0,
+      grounded: true,
       sources: sourcesOf(ranked),
       suggestions: frame.suggestions,
     }

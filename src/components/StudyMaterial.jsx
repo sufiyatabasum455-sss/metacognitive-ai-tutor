@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react'
 import Icon from '../lib/Icon'
 import { SectionTitle } from './UI'
+import { contentWords } from '../../server/nlp/preprocess.js'
+
+/* Word stems match, so "closures" finds "closure" and "lists" finds "list". */
+const sharesWord = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)))
 
 /* Study material built from the lesson text itself: notes, key points and code. */
 export default function StudyMaterial({ study = [], accent = 'var(--cyan)', onOpen }) {
@@ -10,12 +14,27 @@ export default function StudyMaterial({ study = [], accent = 'var(--cyan)', onOp
   const items = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return study
-    return study.filter(
-      (l) =>
-        l.title.toLowerCase().includes(q) ||
-        l.intro.toLowerCase().includes(q) ||
-        (l.points || []).some((p) => p.toLowerCase().includes(q))
-    )
+    const terms = [...new Set(contentWords(q))]
+    if (!terms.length) {
+      return study.filter(
+        (l) =>
+          l.title.toLowerCase().includes(q) ||
+          l.intro.toLowerCase().includes(q) ||
+          (l.points || []).some((p) => p.toLowerCase().includes(q))
+      )
+    }
+    const scored = []
+    for (const l of study) {
+      const titleTerms = [...new Set(contentWords(l.title || ''))]
+      const bodyTerms = [...new Set(contentWords([l.intro || '', ...(l.points || [])].join(' ')))]
+      let score = 0
+      for (const term of terms) {
+        if (titleTerms.some((t) => sharesWord(term, t))) score += 3
+        else if (bodyTerms.some((t) => sharesWord(term, t))) score += 1
+      }
+      if (score > 0) scored.push({ l, score })
+    }
+    return scored.sort((a, b) => b.score - a.score).map((x) => x.l)
   }, [study, query])
 
   return (
@@ -35,7 +54,7 @@ export default function StudyMaterial({ study = [], accent = 'var(--cyan)', onOp
         aria-label="Search study material"
       />
 
-      {items.length === 0 && <div className="small dim">No lesson matches that word. Try another word.</div>}
+      {items.length === 0 && <div className="small dim">No lesson matches those words. Try another word.</div>}
 
       <div className="col gap-8">
         {items.map((l, i) => {

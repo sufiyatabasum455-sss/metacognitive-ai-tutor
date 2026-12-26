@@ -14,6 +14,8 @@ import { updateMastery, masteryOf, confidenceScore, zoneFor, expectedSeconds, cl
 import { defineTerm, hasDefinition } from './content/glossary.js'
 import { seedDemo } from './seed.js'
 import { parseChatBody, ownCoursesFromRows, answerChat, createRateLimiter } from './nlp/chat.js'
+import { allCourseChunks, uploadedChunks } from './nlp/corpus.js'
+import { searchLibrary } from './nlp/search.js'
 
 const app = express()
 
@@ -1058,6 +1060,15 @@ app.post('/api/search', authMiddleware, async (req, res) => {
     console.error('[search]', err?.message || err)
     res.status(502).json({ error: 'Web search is not reachable right now. Try again in a moment.', results: [] })
   }
+})
+
+/* Library search: finds lessons in the learner's courses with the NLP pipeline. */
+app.post('/api/library/search', authMiddleware, (req, res) => {
+  const q = String(req.body?.q || '').trim().slice(0, 200)
+  if (q.length < 2) return res.json({ results: [] })
+  const rows = all('SELECT id, title, payload FROM custom_courses WHERE user_id = ? ORDER BY id DESC LIMIT 5', req.user.id)
+  const chunks = [...allCourseChunks(), ...uploadedChunks(ownCoursesFromRows(rows))]
+  res.json({ results: searchLibrary(q, chunks) })
 })
 
 /* MT chat: intent recognition plus retrieval over real course material. No mock replies. */

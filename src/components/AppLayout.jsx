@@ -8,6 +8,7 @@ import RewardToast from './RewardToast'
 import { notifications } from '../data/mock'
 import { cx } from '../lib/utils'
 import { useAppearance, useAuth } from '../lib/useLocalState'
+import { api } from '../lib/api'
 
 const nav = [
   { group: 'Learn' },
@@ -39,16 +40,27 @@ export default function AppLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [searchQ, setSearchQ] = useState('')
+  const [hits, setHits] = useState([])
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [searchDone, setSearchDone] = useState(false)
   const { user, signOut } = useAuth()
   const { theme, setTheme } = useAppearance()
   const location = useLocation()
   const navigate = useNavigate()
   const topRef = useRef(null)
+  const searchRef = useRef(null)
+  const searchSeq = useRef(0)
 
   useEffect(() => {
     setMobileOpen(false)
     setNotifOpen(false)
     setProfileOpen(false)
+    setSearchOpen(false)
+    setSearchQ('')
+    setHits([])
+    setSearchDone(false)
   }, [location.pathname])
 
   useEffect(() => {
@@ -57,10 +69,54 @@ export default function AppLayout({ children }) {
         setNotifOpen(false)
         setProfileOpen(false)
       }
+      if (searchRef.current && !searchRef.current.contains(e.target)) setSearchOpen(false)
     }
     document.addEventListener('mousedown', onDoc)
     return () => document.removeEventListener('mousedown', onDoc)
   }, [])
+
+  /* NLP library search over real lessons and the learner's own uploads, after a short pause. */
+  useEffect(() => {
+    const q = searchQ.trim()
+    if (q.length < 2) {
+      setHits([])
+      setSearching(false)
+      setSearchDone(false)
+      return undefined
+    }
+    const seq = ++searchSeq.current
+    setSearching(true)
+    setSearchDone(false)
+    const timer = setTimeout(() => {
+      api('/library/search', { method: 'POST', body: { q } })
+        .then((r) => {
+          if (seq !== searchSeq.current) return
+          setHits(r.results || [])
+          setSearchDone(true)
+          setSearchOpen(true)
+        })
+        .catch(() => {
+          if (seq !== searchSeq.current) return
+          setHits([])
+          setSearchDone(true)
+          setSearchOpen(true)
+        })
+        .finally(() => {
+          if (seq === searchSeq.current) setSearching(false)
+        })
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [searchQ])
+
+  const openHit = (hit) => {
+    if (!hit) return
+    setSearchOpen(false)
+    setSearchQ('')
+    setHits([])
+    setSearchDone(false)
+    if (hit.kind === 'lesson') navigate(`/learn/${hit.courseId}?lesson=${encodeURIComponent(hit.lessonId)}`)
+    else navigate(`/catalog/${hit.courseId}`)
+  }
 
   const name = user?.name || 'Learner'
   const initials = name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()
@@ -138,13 +194,59 @@ export default function AppLayout({ children }) {
             <h2 style={{ fontSize: 16, fontWeight: 600 }}>{titles[location.pathname] || 'Metacognitive AI Tutor'}</h2>
           </div>
 
-          <div className="top-search">
+          <div className="top-search" ref={searchRef}>
             <div className="input-wrap">
               <span className="lead">
                 <Icon name="Search" />
               </span>
-              <input className="input" placeholder="Search courses, concepts, notes…" aria-label="Search" />
+              <input
+                className="input"
+                placeholder="Search courses, concepts, notes…"
+                aria-label="Search"
+                value={searchQ}
+                onChange={(e) => {
+                  setSearchQ(e.target.value)
+                  if (e.target.value.trim().length >= 2) setSearchOpen(true)
+                }}
+                onFocus={() => {
+                  if (searchQ.trim().length >= 2) setSearchOpen(true)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setSearchOpen(false)
+                  if (e.key === 'Enter' && hits.length) openHit(hits[0])
+                }}
+              />
             </div>
+            {searchOpen && searchQ.trim().length >= 2 && (
+              <div
+                className="glass"
+                style={{ position: 'absolute', top: 'calc(100% + 8px)', left: 0, right: 0, zIndex: 70, padding: 8, borderRadius: 14, maxHeight: 360, overflowY: 'auto' }}
+              >
+                {searching && <div className="tiny dim" style={{ padding: '8px 6px' }}>Searching your courses…</div>}
+                {!searching && searchDone && hits.length === 0 && (
+                  <div className="tiny dim" style={{ padding: '8px 6px' }}>No lesson matches those words. Try the exact term from your notes.</div>
+                )}
+                {!searching &&
+                  hits.map((hit, i) => (
+                    <button
+                      key={`${hit.kind}-${hit.courseId}-${hit.lessonId || i}`}
+                      type="button"
+                      className="search-hit"
+                      onClick={() => openHit(hit)}
+                      style={{ width: '100%', textAlign: 'left', cursor: 'pointer', marginBottom: 6 }}
+                    >
+                      <div className="row-between" style={{ gap: 8 }}>
+                        <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cyan)' }}>{hit.title}</span>
+                        <span className="tiny dim">{hit.kind === 'course' ? 'Course' : hit.owner === 'upload' ? 'Your upload' : 'Lesson'}</span>
+                      </div>
+                      {hit.kind !== 'course' && hit.courseTitle && <div className="tiny dim">{hit.courseTitle}</div>}
+                      {hit.snippet && (
+                        <div className="tiny" style={{ color: 'var(--text-2)', marginTop: 3, lineHeight: 1.5 }}>{hit.snippet}</div>
+                      )}
+                    </button>
+                  ))}
+              </div>
+            )}
           </div>
 
           <div className="topbar-right">

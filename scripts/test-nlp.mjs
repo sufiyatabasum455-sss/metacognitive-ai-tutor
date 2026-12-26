@@ -4,6 +4,9 @@ import { cleanText, chunkText, extractKeywords } from '../server/nlp/preprocess.
 import { embed, cosine, EMBEDDING_DIM } from '../server/nlp/embeddings.js'
 import { classifyIntent, queryText } from '../server/nlp/intentClassifier.js'
 import { prepareChat, parseChatBody, ownCoursesFromRows, answerChat } from '../server/nlp/chat.js'
+import { extractAnswer } from '../server/nlp/tutor.js'
+import { searchLibrary } from '../server/nlp/search.js'
+import { allCourseChunks } from '../server/nlp/corpus.js'
 
 let passed = 0
 const check = (name, fn) => {
@@ -150,6 +153,54 @@ check('a quiz question from another course is a real lesson question', () => {
   assert.ok(reply.quiz)
   assert.equal(reply.quiz.courseId, 'dsa')
   assert.equal('answer' in reply.quiz, false)
+})
+
+check('extractAnswer keeps only the learner answer', () => {
+  assert.equal(extractAnswer('Is my answer correct? A closure keeps the variable'), 'A closure keeps the variable')
+  assert.equal(extractAnswer('A closure keeps the variable, is my answer correct?'), 'A closure keeps the variable')
+  assert.equal(extractAnswer('Is my answer correct?'), '')
+})
+
+check('check_answer compares the answer words with the lesson sentence', () => {
+  const reply = answerChat({
+    message: 'Check my answer: closures keep a reference to the variable',
+    courseId: 'js',
+    classKey: 'blindspot',
+    ownCourses: [],
+    masteryRows: [],
+  })
+  assert.equal(reply.intent, 'check_answer')
+  assert.equal(reply.grounded, true)
+  assert.match(reply.reply, /key words/)
+  assert.match(reply.reply, /not a full grade/)
+  assert.match(reply.reply, /Closures keep a reference to the variable/)
+  assert.equal(reply.sources[0].title, 'Functions, scope and closures')
+})
+
+check('check_answer asks for the answer when it is missing', () => {
+  const reply = answerChat({ message: 'Is my answer correct?', courseId: 'js', classKey: 'discovery', ownCourses: [], masteryRows: [] })
+  assert.equal(reply.grounded, false)
+  assert.match(reply.reply, /Put your answer/)
+})
+
+check('library search finds a lesson from a word stem and names its course', () => {
+  const results = searchLibrary('closures', allCourseChunks())
+  assert.ok(results.length > 0)
+  assert.equal(results[0].kind, 'lesson')
+  assert.equal(results[0].title, 'Functions, scope and closures')
+  assert.equal(results[0].courseTitle, 'JavaScript')
+  assert.ok(results[0].lessonId)
+  assert.match(results[0].snippet, /Closures keep a reference/)
+})
+
+check('library search returns a course when the query names the course', () => {
+  const results = searchLibrary('machine learning', allCourseChunks())
+  assert.equal(results[0].kind, 'course')
+  assert.equal(results[0].courseId, 'ml')
+})
+
+check('library search drops weak matches', () => {
+  assert.equal(searchLibrary('chocolate cake recipe', allCourseChunks()).length, 0)
 })
 
 console.log(`\n${passed} NLP checks passed`)
