@@ -333,9 +333,3 @@ export const mtSuggestions = [
   'Review my weak topics',
 ]
 
-export const mtReplies = [
-  'Let us start from the idea behind it. A closure keeps the variables it needs, even after the outer function ends. Would you like an analogy first, or the formal definition?',
-  'I looked at your last 12 answers. You were right 10 times, but you changed your answer 7 times. That pattern is why your class is Impostor — not a knowledge gap.',
-  'Your weakest concept is generators: 38% mastery, and two misconceptions are still open. I can rebuild it in four small steps. Shall we start?',
-  'Here is a quick check: what does `[x * 2 for x in range(3)]` return? Pick an answer and tell me how sure you are, 1 to 5.',
-]

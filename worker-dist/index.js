@@ -1939,6 +1939,9 @@ function lessonsFor(courseId) {
   const key = courseTrack[courseId] || "python";
   return tracks[key].lessons;
 }
+function findLesson(courseId, lessonId) {
+  return lessonsFor(courseId).find((l) => l.id === lessonId) || null;
+}
 var all2 = Object.values(tracks).flatMap((t) => t.lessons.flatMap((l) => l.questions));
 var questionCount = all2.length;
 var assessmentPools = {
@@ -3424,6 +3427,781 @@ function explanationFor(classKey, question, pick = null) {
   return `${start} Step 1: Read the question: \u201C${clipText(text, 110)}\u201D. ${steps} Step ${last}: So the answer is \u201C${clipText(right, 80)}\u201D${wrong ? `, not \u201C${clipText(wrong, 60)}\u201D` : ""}. Simple picture: ${analogyFor(question)} You are ready for the next one.`;
 }
 
+// server/nlp/preprocess.js
+var STOP_WORDS = /* @__PURE__ */ new Set([
+  "a",
+  "an",
+  "and",
+  "are",
+  "as",
+  "at",
+  "be",
+  "been",
+  "being",
+  "but",
+  "by",
+  "can",
+  "could",
+  "did",
+  "do",
+  "does",
+  "doing",
+  "done",
+  "for",
+  "from",
+  "had",
+  "has",
+  "have",
+  "he",
+  "her",
+  "here",
+  "hers",
+  "him",
+  "his",
+  "how",
+  "i",
+  "if",
+  "in",
+  "into",
+  "is",
+  "it",
+  "its",
+  "just",
+  "like",
+  "me",
+  "more",
+  "most",
+  "my",
+  "no",
+  "not",
+  "of",
+  "on",
+  "one",
+  "only",
+  "or",
+  "other",
+  "our",
+  "out",
+  "over",
+  "own",
+  "same",
+  "she",
+  "should",
+  "so",
+  "some",
+  "such",
+  "than",
+  "that",
+  "the",
+  "their",
+  "them",
+  "then",
+  "there",
+  "these",
+  "they",
+  "this",
+  "those",
+  "to",
+  "too",
+  "under",
+  "up",
+  "us",
+  "use",
+  "used",
+  "using",
+  "very",
+  "was",
+  "we",
+  "were",
+  "what",
+  "when",
+  "where",
+  "which",
+  "while",
+  "who",
+  "why",
+  "will",
+  "with",
+  "would",
+  "you",
+  "your",
+  "about",
+  "after",
+  "again",
+  "all",
+  "also",
+  "because",
+  "before",
+  "between",
+  "both",
+  "during",
+  "each",
+  "few",
+  "many",
+  "much",
+  "now",
+  "off",
+  "once",
+  "please",
+  "tell",
+  "give",
+  "show",
+  "want",
+  "need",
+  "know",
+  "let",
+  "lets",
+  "make",
+  "makes",
+  "made",
+  "get",
+  "gets",
+  "say",
+  "says",
+  "said",
+  "see",
+  "thing",
+  "things",
+  "something",
+  "anything",
+  "really",
+  "actually",
+  "explain",
+  "explanation",
+  "define",
+  "definition",
+  "meaning",
+  "mean",
+  "means",
+  "summary",
+  "summarize",
+  "summarise",
+  "quiz",
+  "question",
+  "questions",
+  "understand"
+]);
+var cleanSpace = (s) => String(s || "").replace(/\s+/g, " ").trim();
+function cleanText(input) {
+  return String(input || "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ").replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function normalizeText(input) {
+  return cleanText(input).toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9\s-]/g, " ").replace(/-/g, " ").replace(/\s+/g, " ").trim();
+}
+function tokenize(text) {
+  const norm2 = normalizeText(text);
+  return norm2 ? norm2.split(" ") : [];
+}
+function stem(word) {
+  let w = String(word || "").toLowerCase();
+  if (w.length <= 3) return w;
+  if (w.endsWith("ies") && w.length > 4) return `${w.slice(0, -3)}y`;
+  if (w.endsWith("sses") || w.endsWith("ches") || w.endsWith("shes") || w.endsWith("xes") || w.endsWith("zes")) {
+    return w.slice(0, -2);
+  }
+  if (w.endsWith("ing") && w.length > 5) return w.slice(0, -3);
+  if (w.endsWith("ed") && w.length > 4) return w.slice(0, -2);
+  if (w.endsWith("s") && !w.endsWith("ss") && w.length > 3) return w.slice(0, -1);
+  return w;
+}
+function contentWords(text) {
+  return tokenize(text).filter((w) => w.length > 2 && !STOP_WORDS.has(w)).map(stem).filter((w) => w.length > 1 && !STOP_WORDS.has(w));
+}
+function splitSentences(text) {
+  const flat = cleanText(text).replace(/\n+/g, " ");
+  if (!flat) return [];
+  return flat.split(/(?<=[.!?])\s+(?=[A-Z0-9"“'`(])/).map((s) => s.trim()).filter(Boolean);
+}
+var looksLikeHeading = (line) => /^#{1,4}\s+\S/.test(line) || /^\d+[.)]\s+\S/.test(line) || line.length <= 70 && line.split(" ").length <= 9 && /^[A-Z0-9]/.test(line) && !/[.!?,;:]$/.test(line);
+var headingTitle = (line) => line.replace(/^#{1,4}\s+/, "").replace(/^\d+[.)]\s+/, "").trim();
+function segmentSections(text) {
+  const source = cleanText(text);
+  if (!source) return [];
+  const blocks = source.split(/\n\s*\n/).map((b) => b.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+  const sections = [];
+  let title = "";
+  for (const block of blocks) {
+    if (blocks.length > 1 && looksLikeHeading(block) && block !== blocks[blocks.length - 1]) {
+      title = headingTitle(block);
+      continue;
+    }
+    sections.push({ title, text: block });
+    title = "";
+  }
+  return sections;
+}
+var splitLongSentence = (sentence, maxChars) => {
+  if (sentence.length <= maxChars) return [sentence];
+  const out = [];
+  let line = "";
+  for (const word of sentence.split(" ")) {
+    if (line && line.length + word.length + 1 > maxChars) {
+      out.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) out.push(line);
+  return out;
+};
+function chunkText(text, { maxChars = 800, overlapSentences = 1, minChars = 20 } = {}) {
+  const sections = segmentSections(text);
+  const chunks = [];
+  for (const section of sections) {
+    const sentences = splitSentences(section.text).flatMap((s) => splitLongSentence(s, maxChars));
+    if (!sentences.length) continue;
+    let buffer = [];
+    let size = 0;
+    const flush = (final) => {
+      if (buffer.length) {
+        const content = cleanSpace(buffer.join(" "));
+        if (content.length >= minChars && !(chunks.length && chunks[chunks.length - 1].content === content)) {
+          chunks.push({ index: chunks.length, heading: section.title || "", content });
+        }
+      }
+      buffer = !final && overlapSentences > 0 ? buffer.slice(-overlapSentences) : [];
+      size = buffer.reduce((s, x) => s + x.length + 1, 0);
+    };
+    for (const sentence of sentences) {
+      if (buffer.length && size + sentence.length + 1 > maxChars) flush(false);
+      buffer.push(sentence);
+      size += sentence.length + 1;
+    }
+    flush(true);
+  }
+  return chunks;
+}
+
+// server/nlp/embeddings.js
+var EMBEDDING_DIM = 384;
+var fnv1a = (str) => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+};
+var trigrams = (word) => {
+  const padded = `^${word}$`;
+  const out = [];
+  for (let i = 0; i + 3 <= padded.length; i += 1) out.push(padded.slice(i, i + 3));
+  return out;
+};
+function embed(text) {
+  const vector = new Float32Array(EMBEDDING_DIM);
+  const words2 = contentWords(text);
+  const add2 = (feature, weight) => {
+    const h = fnv1a(feature);
+    const sign = fnv1a(`sign:${feature}`) % 2 === 0 ? 1 : -1;
+    vector[h % EMBEDDING_DIM] += sign * weight;
+  };
+  words2.forEach((word, i) => {
+    add2(`w:${word}`, 1);
+    if (i + 1 < words2.length) add2(`b:${word}_${words2[i + 1]}`, 0.55);
+    trigrams(word).forEach((g) => add2(`g:${g}`, 0.35));
+  });
+  let norm2 = 0;
+  for (let i = 0; i < EMBEDDING_DIM; i += 1) norm2 += vector[i] * vector[i];
+  norm2 = Math.sqrt(norm2);
+  if (norm2 > 0) {
+    for (let i = 0; i < EMBEDDING_DIM; i += 1) vector[i] /= norm2;
+  }
+  return Array.from(vector, (v) => Math.round(v * 1e6) / 1e6);
+}
+function cosine(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return 0;
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  if (!na || !nb) return 0;
+  return dot / Math.sqrt(na * nb);
+}
+
+// server/nlp/corpus.js
+var MAX_QUESTIONS_PER_LESSON = 12;
+function lessonChunks(lesson, { courseId, owner }) {
+  const text = [lesson.title, lesson.intro, ...Array.isArray(lesson.points) ? lesson.points : [], lesson.sourceText || ""].filter(Boolean).join("\n\n");
+  const pieces = chunkText(text, { maxChars: 800, overlapSentences: 1 });
+  const questions = (Array.isArray(lesson.questions) ? lesson.questions : []).slice(0, MAX_QUESTIONS_PER_LESSON).filter((q10) => q10 && q10.text && Array.isArray(q10.options)).map((q10) => ({ id: q10.id, text: q10.text, options: q10.options, difficulty: q10.difficulty || "medium" }));
+  return pieces.map((piece, i) => {
+    const content = piece.content;
+    return {
+      id: `${courseId}:${lesson.id}:${i}`,
+      courseId,
+      lessonId: lesson.id,
+      title: lesson.title || piece.heading || "Lesson",
+      owner,
+      content,
+      code: lesson.code || "",
+      questions,
+      vector: embed(`${lesson.title || ""} ${content}`)
+    };
+  });
+}
+function curriculumChunks(courseId) {
+  const key = courseTrack[courseId] || "python";
+  const track2 = tracks[key];
+  if (!track2) return [];
+  return track2.lessons.flatMap((lesson) => lessonChunks(lesson, { courseId, owner: "curriculum" }));
+}
+function uploadedChunks(courses2 = []) {
+  return courses2.flatMap(
+    (course) => (Array.isArray(course.lessons) ? course.lessons : []).flatMap(
+      (lesson) => lessonChunks(
+        {
+          ...lesson,
+          title: lesson.title || course.title || "Uploaded lesson",
+          intro: lesson.intro || "",
+          points: lesson.points || [],
+          sourceText: lesson.sourceText || ""
+        },
+        { courseId: course.id, owner: "upload" }
+      )
+    )
+  );
+}
+function lessonTitle(courseId, lessonId, ownCourses = []) {
+  const course = ownCourses.find((c) => c.id === courseId);
+  const own = course?.lessons?.find((l) => l.id === lessonId);
+  if (own?.title) return own.title;
+  const builtIn = findLesson(courseId, lessonId);
+  if (builtIn?.title) return builtIn.title;
+  return "";
+}
+
+// server/nlp/intentClassifier.js
+var RULES = [
+  {
+    intent: "quiz",
+    patterns: [/\bquiz me\b/, /\bquiz\b/, /\btest me\b/, /\bpractice question/, /\bgive me (a |some )?questions?/, /\bask me\b/, /\bmcq\b/, /\bmultiple choice\b/]
+  },
+  {
+    intent: "check_answer",
+    patterns: [/\bis (my|this) (answer|explanation) (correct|right)\b/, /\bcheck my (answer|work|explanation)\b/, /\bgrade my\b/, /\bdid i get\b/, /\bam i (right|correct)\b/, /\bis it correct\b/, /\bmy answer\b/]
+  },
+  {
+    intent: "study_guidance",
+    patterns: [/\bwhat should i (study|revise|learn|do|read)\b/, /\bwhat (next|to study|to revise)\b/, /\brecommend/, /\bweak(est)? (topic|concept|area|lesson)/, /\bstudy plan\b/, /\bwhere (should|do) i start\b/, /\brevise next\b/, /\bmy (progress|mastery)\b/]
+  },
+  {
+    intent: "summarize",
+    patterns: [/\bsummari[sz]e\b/, /\bsummary\b/, /\bkey (points|ideas)\b/, /\brecap\b/, /\bmain (idea|ideas|points)\b/, /\bin short\b/, /\bin brief\b/]
+  },
+  {
+    intent: "example",
+    patterns: [/\bexample\b/, /\bfor instance\b/, /\bshow me (how|a|an)\b/, /\bcode sample\b/, /\breal[- ]life\b/, /\bsample\b/, /\bdemo\b/]
+  },
+  {
+    intent: "clarify",
+    patterns: [/\bexplain (it |that )?again\b/, /\bexplain .+ again\b/, /\bsay (that|it) again\b/, /\brepeat\b/, /\bmore (detail|details|slowly)\b/, /\bsimpler?\b/, /\bsimple terms\b/, /\bdo not understand\b/, /\bdon't understand\b/, /\bconfused\b/, /\bstep by step\b/]
+  },
+  {
+    intent: "define",
+    patterns: [/\bwhat is\b/, /\bwhat are\b/, /\bwhat's\b/, /\bdefine\b/, /\bdefinition of\b/, /\bmeaning of\b/, /\bwhat does .+ mean\b/]
+  },
+  {
+    intent: "explain",
+    patterns: [/\bexplain\b/, /\bhow (does|do|is|are|to)\b/, /\bwhy\b/, /\bteach me\b/, /\bhelp me understand\b/, /\bwalk me through\b/, /\btell me about\b/]
+  }
+];
+var INTENTS = [...RULES.map((r) => r.intent), "clarify"];
+function classifyIntent(message) {
+  const text = String(message || "").toLowerCase().trim();
+  const scores = {};
+  if (!text) return { intent: "clarify", confidence: 0, scores };
+  for (const rule of RULES) {
+    const hits = rule.patterns.filter((re) => re.test(text)).length;
+    if (hits) scores[rule.intent] = hits;
+  }
+  const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  if (!ranked.length) return { intent: "clarify", confidence: 0, scores };
+  const [topIntent, topScore] = ranked[0];
+  const second = ranked[1] ? ranked[1][1] : 0;
+  const margin = topScore / (topScore + second);
+  const confidence = Math.round(Math.min(1, margin * (0.65 + 0.35 * Math.min(1, topScore / 2))) * 100) / 100;
+  if (confidence < 0.4) return { intent: "clarify", confidence, scores };
+  return { intent: topIntent, confidence, scores };
+}
+var LEADING_PHRASES = [
+  /^\s*(hey|hi|hello|ok|okay|so)\s+mt[,!.\s]+/i,
+  /^\s*(please|can you|could you|would you|help me( to)?)\s+/i,
+  /^\s*(explain|define|summari[sz]e|describe|tell me about|teach me about|teach me|walk me through|clarify)\s+/i,
+  /^\s*(what is|what are|what's|what does|what do|how does|how do|how is|how are|why is|why do|why does)\s+/i,
+  /^\s*(give me|show me|tell me)\s+(an?|some)?\s*(example|examples|instance|code sample|sample)\s*(of|for|about)?\s*/i,
+  /^\s*(quiz me|test me|ask me|practice)\s*(on|about|with)?\s*/i,
+  /^\s*(again|it|that|this)\s+/i,
+  /^\s*(a|an|the)\s+/i
+];
+function queryText(message) {
+  let text = String(message || "").trim();
+  for (let pass = 0; pass < 3; pass += 1) {
+    let changed = false;
+    for (const re of LEADING_PHRASES) {
+      const next = text.replace(re, "");
+      if (next !== text) {
+        text = next;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return text.replace(/[?!.]+$/g, "").replace(/\s+/g, " ").trim() || String(message || "").trim();
+}
+
+// server/nlp/retriever.js
+var stemMatches = (a, b) => a === b || a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a));
+function overlapOf(queryTerms, contentTerms, titleTerms) {
+  let weighted = 0;
+  let found = 0;
+  for (const term of queryTerms) {
+    const inContent = contentTerms.some((other) => stemMatches(term, other));
+    const inTitle = titleTerms.some((other) => stemMatches(term, other));
+    if (inContent && inTitle) {
+      weighted += 1.1;
+      found += 1;
+    } else if (inTitle) {
+      weighted += 1;
+      found += 1;
+    } else if (inContent) {
+      weighted += 0.9;
+      found += 1;
+    }
+  }
+  return { ratio: queryTerms.length ? weighted / queryTerms.length : 0, hits: found };
+}
+function rankChunks(query, chunks = [], { topK = 4, minScore = 0.4, minOverlap = 0.5 } = {}) {
+  const q10 = String(query || "").trim();
+  if (!q10 || !Array.isArray(chunks) || !chunks.length) return [];
+  const queryTerms = [...new Set(contentWords(q10))];
+  if (!queryTerms.length) return [];
+  const queryVector = embed(q10);
+  if (!queryVector.some((v) => v !== 0)) return [];
+  const scored = [];
+  for (const chunk of chunks) {
+    if (!chunk || !chunk.content) continue;
+    const contentTerms = [...new Set(contentWords(chunk.content))];
+    const titleTerms = [...new Set(contentWords(chunk.title || ""))];
+    const { ratio: overlap, hits } = overlapOf(queryTerms, contentTerms, titleTerms);
+    if (overlap < minOverlap && hits < 2) continue;
+    const vector = Array.isArray(chunk.vector) ? chunk.vector : embed(`${chunk.title || ""} ${chunk.content}`);
+    const score = 0.55 * cosine(queryVector, vector) + 0.9 * overlap;
+    if (score >= minScore) scored.push({ ...chunk, score: Math.round(score * 1e3) / 1e3 });
+  }
+  return scored.sort((a, b) => b.score - a.score).slice(0, topK);
+}
+
+// server/nlp/tutor.js
+var CLASS_FRAME = {
+  mastery: {
+    lead: "Short answer.",
+    tail: "Push further: apply this rule to a new case, then try the hard item in the lesson quiz.",
+    suggestions: ["Quiz me on this", "Give me an example", "Summarize this lesson"]
+  },
+  impostor: {
+    lead: "You already know part of this.",
+    tail: "You recalled the idea correctly. Trust your first answer on the next check.",
+    suggestions: ["Quiz me on this", "Explain it in smaller steps", "Give me an example"]
+  },
+  blindspot: {
+    lead: "Check the common mix-up first.",
+    tail: "Feeling sure is not proof. Check each claim against the rule above.",
+    suggestions: ["Quiz me on this", "Explain it in smaller steps", "What should I revise next?"]
+  },
+  discovery: {
+    lead: "Simple version.",
+    tail: "Read it once more, then say the idea in one line of your own words.",
+    suggestions: ["Give me an example", "Explain it again slowly", "Quiz me on this"]
+  }
+};
+var frameFor = (classKey) => CLASS_FRAME[classKey] || CLASS_FRAME.discovery;
+var SOURCE_LABEL = (chunk) => chunk.owner === "upload" ? `your material \u201C${chunk.title}\u201D` : `the lesson \u201C${chunk.title}\u201D`;
+var STUDY_TAIL = {
+  mastery: "Do the hard item first and skip what you already know.",
+  impostor: "Start with one easy win to prove what you already know.",
+  blindspot: "Check the common mix-up in each item before you answer.",
+  discovery: "Start with the first lesson slowly, one step at a time."
+};
+var clip = (text, n = 260) => {
+  const s = String(text || "").replace(/\s+/g, " ").trim();
+  return s.length > n ? `${s.slice(0, n - 1).replace(/[\s,;:.!?]+$/, "")}\u2026` : s;
+};
+function bestSentences(chunk, queryTerms, limit = 2) {
+  const all3 = splitSentences(chunk.content);
+  const sentences = all3.filter((s) => s.length >= 25);
+  if (!sentences.length) return [clip(chunk.content)];
+  const wanted = new Set(queryTerms);
+  const rows = sentences.map((sentence, i) => ({
+    sentence,
+    i,
+    hits: contentWords(sentence).filter((w) => wanted.has(w)).length
+  }));
+  const matched = rows.filter((r) => r.hits > 0);
+  if (!matched.length) {
+    return [clip(all3.slice(0, 2).join(" "))];
+  }
+  const picked = matched.sort((a, b) => b.hits - a.hits || b.sentence.length - a.sentence.length).slice(0, limit).sort((a, b) => a.i - b.i);
+  return picked.map((r) => clip(r.sentence));
+}
+var sourcesOf = (ranked) => {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const c of ranked) {
+    const key = `${c.courseId}:${c.lessonId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ lessonId: c.lessonId, title: c.title, courseId: c.courseId, owner: c.owner, score: c.score });
+    if (out.length >= 3) break;
+  }
+  return out;
+};
+function suggestionsFor(intent, classKey, top) {
+  const frame = frameFor(classKey);
+  const title = top?.title ? ` on ${clip(top.title, 40)}` : "";
+  if (intent === "quiz") return ["Explain this idea", "Summarize this lesson", "What should I revise next?"];
+  if (intent === "summarize") return [`Quiz me${title}`, "Give me an example", "Explain it again slowly"];
+  if (intent === "example") return [`Explain this idea`, `Quiz me${title}`, "Summarize this lesson"];
+  return frame.suggestions;
+}
+var noMatch = (intent, classKey, intentInfo, weakTopics = []) => {
+  const frame = frameFor(classKey);
+  return {
+    reply: `${frame.lead} I could not find that topic in your current course or your uploaded material, so I will not guess. Try the exact term from your notes, open the lesson that covers it, or upload the material that has it.`,
+    intent,
+    confidence: intentInfo.confidence,
+    grounded: false,
+    sources: [],
+    suggestions: weakTopics[0]?.title ? [`Explain ${weakTopics[0].title}`, "What should I revise next?"] : frame.suggestions
+  };
+};
+function guidanceReply({ classKey, weakTopics = [], chunks = [], intentInfo, hasRecords = false }) {
+  const frame = frameFor(classKey);
+  const weak = weakTopics.filter((w) => w && w.title).slice(0, 3);
+  if (!weak.length) {
+    const why = hasRecords ? "Your mastery records point to lessons that are not in your current courses." : "You have no mastery records yet.";
+    return {
+      reply: `${frame.lead} ${why} Finish one lesson quiz and I will point to the topic that needs work first.`,
+      intent: "study_guidance",
+      confidence: intentInfo.confidence,
+      grounded: true,
+      sources: [],
+      suggestions: ["What should I revise next?", "Quiz me on my current lesson", "Explain closures simply"]
+    };
+  }
+  const [first, second, third] = weak;
+  const parts = [`Your lowest mastery is \u201C${first.title}\u201D at ${first.mastery}%. Start there: read the lesson step by step, then take its quiz.`];
+  if (second) parts.push(`Next, revise \u201C${second.title}\u201D (${second.mastery}%).`);
+  if (third) parts.push(`Then check \u201C${third.title}\u201D (${third.mastery}%).`);
+  parts.push(STUDY_TAIL[classKey] || STUDY_TAIL.discovery);
+  const related = chunks.filter((c) => c.lessonId === first.lessonId).slice(0, 1);
+  return {
+    reply: `${frame.lead} ${parts.join(" ")}`,
+    intent: "study_guidance",
+    confidence: intentInfo.confidence,
+    grounded: true,
+    sources: sourcesOf(related.map((c) => ({ ...c, score: 1 }))),
+    suggestions: [`Explain ${first.title}`, `Quiz me on ${first.title}`, "What should I revise next?"]
+  };
+}
+function quizReply({ ranked, frame, intentInfo, history = [] }) {
+  const pool = [];
+  ranked.forEach((chunk) => {
+    ;
+    (chunk.questions || []).forEach((q10) => pool.push({ ...q10, title: chunk.title, lessonId: chunk.lessonId, courseId: chunk.courseId }));
+  });
+  if (!pool.length) return null;
+  const used = new Set((history || []).map((m) => String(m?.text || "")));
+  const pick = pool.find((q10) => ![...used].some((t) => t.includes(q10.text))) || pool[0];
+  const letters = ["A", "B", "C", "D", "E", "F"];
+  const options = pick.options.map((o, i) => `${letters[i] || `${i + 1}.`}) ${clip(o, 90)}`).join("  ");
+  return {
+    reply: `${frame.lead} Practice question from \u201C${pick.title}\u201D: ${clip(pick.text, 240)}  ${options}  Answer it on your own first, then open the lesson quiz to check it.`,
+    intent: "quiz",
+    confidence: intentInfo.confidence,
+    grounded: true,
+    sources: sourcesOf(ranked),
+    suggestions: ["Explain this idea", "Summarize this lesson", "What should I revise next?"],
+    quiz: {
+      courseId: pick.courseId,
+      lessonId: pick.lessonId,
+      questionId: pick.id,
+      lessonTitle: pick.title,
+      text: pick.text,
+      options: pick.options,
+      difficulty: pick.difficulty
+    }
+  };
+}
+function tutorReply({ message, history = [], classKey = "discovery", chunks = [], weakTopics = [], hasRecords = false } = {}) {
+  const frame = frameFor(classKey);
+  const intentInfo = classifyIntent(message);
+  let intent = intentInfo.intent;
+  const query = queryText(message);
+  if (intent === "check_answer") {
+    const ranked2 = rankChunks(query, chunks, { topK: 2 });
+    const body2 = ranked2.length ? `Here is the idea again so you can check yourself. From ${SOURCE_LABEL(ranked2[0])}: \u201C${bestSentences(ranked2[0], contentWords(query), 2).join(" ")}\u201D` : "I only answer from your course material right now, and I could not find this topic there.";
+    return {
+      reply: `${frame.lead} I cannot grade free-text answers yet. ${body2}`,
+      intent: "check_answer",
+      confidence: intentInfo.confidence,
+      grounded: ranked2.length > 0,
+      sources: sourcesOf(ranked2),
+      suggestions: frame.suggestions
+    };
+  }
+  if (intent === "study_guidance") return guidanceReply({ classKey, weakTopics, chunks, intentInfo, hasRecords });
+  const ranked = rankChunks(query, chunks, { topK: intent === "summarize" ? 3 : 4 });
+  if (!ranked.length) return noMatch(intent, classKey, intentInfo, weakTopics);
+  if (intent === "quiz") {
+    const quiz = quizReply({ ranked, frame, intentInfo, history });
+    if (quiz) return quiz;
+    intent = "explain";
+  }
+  const top = ranked[0];
+  const terms = contentWords(query);
+  if (intent === "summarize") {
+    const points = ranked.map((chunk) => bestSentences(chunk, terms, 1)[0]).filter(Boolean).slice(0, 3);
+    const body2 = points.map((p, i) => `${i + 1}) ${p}`).join(" ");
+    return {
+      reply: `${frame.lead} Key points from ${SOURCE_LABEL(top)}${ranked.length > 1 ? " and related lessons" : ""}: ${body2}`,
+      intent: "summarize",
+      confidence: intentInfo.confidence,
+      grounded: true,
+      sources: sourcesOf(ranked),
+      suggestions: suggestionsFor("summarize", classKey, top)
+    };
+  }
+  if (intent === "example") {
+    const examples = [];
+    for (const chunk of ranked) {
+      const sentences = splitSentences(chunk.content).filter((s) => /\b(example|for instance|such as|suppose|imagine|e\.g\.|for example)\b/i.test(s));
+      examples.push(...sentences.slice(0, 1));
+      if (examples.length >= 2) break;
+    }
+    const code = ranked.map((c) => c.code).find(Boolean);
+    if (examples.length || code) {
+      const quote = examples.length ? `Examples from ${SOURCE_LABEL(top)}: ${examples.map((e) => `\u201C${clip(e)}\u201D`).join(" ")}` : `Example from ${SOURCE_LABEL(top)}:`;
+      const codePart = code ? ` Code: ${clip(code, 220)}` : "";
+      return {
+        reply: `${frame.lead} ${quote}${codePart} ${frame.tail}`,
+        intent: "example",
+        confidence: intentInfo.confidence,
+        grounded: true,
+        sources: sourcesOf(ranked),
+        suggestions: suggestionsFor("example", classKey, top)
+      };
+    }
+    const body2 = bestSentences(top, terms, 2).join(" ");
+    return {
+      reply: `${frame.lead} ${SOURCE_LABEL(top)} has no example sentence for this topic. Here is the rule it gives: \u201C${body2}\u201D ${frame.tail}`,
+      intent: "example",
+      confidence: intentInfo.confidence,
+      grounded: true,
+      sources: sourcesOf(ranked),
+      suggestions: suggestionsFor("example", classKey, top)
+    };
+  }
+  const limit = intent === "clarify" ? 3 : 2;
+  const picked = bestSentences(top, terms, limit);
+  const body = picked.join(" ");
+  const steps = intent === "clarify" && picked.length > 1 ? ` In smaller steps: ${picked.map((s, i) => `${i + 1}) ${s}`).join(" ")}` : "";
+  const reply = `${frame.lead} From ${SOURCE_LABEL(top)}: \u201C${body}\u201D${steps} ${frame.tail}`;
+  return {
+    reply: reply.replace(/\s+/g, " ").trim(),
+    intent,
+    confidence: intentInfo.confidence,
+    grounded: true,
+    sources: sourcesOf(ranked),
+    suggestions: suggestionsFor(intent, classKey, top)
+  };
+}
+
+// server/nlp/chat.js
+var MAX_MESSAGE_CHARS = 1e3;
+var MAX_UPLOADED_COURSES = 5;
+function parseChatBody(body) {
+  const message = cleanText(body?.message || "").slice(0, MAX_MESSAGE_CHARS);
+  const courseId = String(body?.courseId || "").trim().slice(0, 60);
+  const history = (Array.isArray(body?.history) ? body.history : []).slice(-10).map((m) => ({
+    from: String(m?.from || "me").slice(0, 8),
+    text: cleanText(m?.text || "").slice(0, 500)
+  }));
+  return { message, courseId, history };
+}
+function ownCoursesFromRows(rows = []) {
+  return rows.map((row) => {
+    let lessons = [];
+    try {
+      const payload = JSON.parse(row.payload);
+      lessons = Array.isArray(payload) ? payload : [];
+    } catch {
+      lessons = [];
+    }
+    return { id: row.id, title: row.title, lessons };
+  });
+}
+function prepareChat({ courseId = "", ownCourses = [], masteryRows = [] } = {}) {
+  const own = ownCourses.slice(0, MAX_UPLOADED_COURSES);
+  let chosen = String(courseId || "");
+  if (chosen.startsWith("up-") && !own.some((c) => c.id === chosen)) {
+    return { error: "Course not found.", status: 404 };
+  }
+  if (!chosen) {
+    const weakCourse = String(masteryRows[0]?.skill || "").split(":")[0];
+    const usable = weakCourse && (!weakCourse.startsWith("up-") || own.some((c) => c.id === weakCourse));
+    chosen = usable ? weakCourse : own[0]?.id || "python";
+  }
+  const weakTopics = masteryRows.slice(0, 3).map((row) => {
+    const [cid, lid] = String(row.skill || "").split(":");
+    return {
+      courseId: cid,
+      lessonId: lid,
+      title: lessonTitle(cid, lid, own),
+      mastery: Math.round((Number(row.value) || 0) * 100)
+    };
+  }).filter((w) => w.title);
+  if (chosen.startsWith("up-")) {
+    const mine = own.find((c) => c.id === chosen);
+    return { courseId: chosen, chunks: uploadedChunks([mine]), weakTopics };
+  }
+  const others = own.filter((c) => c.id !== chosen);
+  return { courseId: chosen, chunks: [...curriculumChunks(chosen), ...uploadedChunks(others)], weakTopics };
+}
+function answerChat({ message, courseId, history, classKey, ownCourses, masteryRows }) {
+  const context = prepareChat({ courseId, ownCourses, masteryRows });
+  if (context.error) return context;
+  const result = tutorReply({
+    message,
+    history,
+    classKey: classKey || "discovery",
+    chunks: context.chunks,
+    weakTopics: context.weakTopics,
+    hasRecords: Array.isArray(masteryRows) && masteryRows.length > 0
+  });
+  return { ...result, courseId: context.courseId };
+}
+function createRateLimiter({ limit = 30, windowMs = 6e4 } = {}) {
+  const hits = /* @__PURE__ */ new Map();
+  return function allow(userId, nowMs = Date.now()) {
+    if (hits.size > 5e3) hits.clear();
+    const key = String(userId);
+    const list = (hits.get(key) || []).filter((t) => nowMs - t < windowMs);
+    if (list.length >= limit) {
+      hits.set(key, list);
+      return false;
+    }
+    list.push(nowMs);
+    hits.set(key, list);
+    return true;
+  };
+}
+
 // worker/app.js
 var VALID_CLASSES = /* @__PURE__ */ new Set(["mastery", "impostor", "blindspot", "discovery"]);
 var modeOf = (url, user) => {
@@ -3459,7 +4237,7 @@ var courseBadges2 = async (userId, courseId) => {
   const doneSet = new Set(Object.keys(done).filter((id) => done[id].done));
   return courseBadges({ lessons: await lessonsForUser(userId, courseId) }, doneSet, scores);
 };
-var STOP_WORDS = /* @__PURE__ */ new Set(["because", "between", "through", "without", "another", "however", "therefore", "something", "different", "example", "examples", "usually", "learning", "learners", "should", "would", "could", "their", "there", "these", "those", "which", "while", "where", "about", "above", "after", "before", "being", "under", "other", "every", "always", "never", "often", "first", "second", "called", "using", "makes", "points", "keeps", "runs", "needs", "gives", "calls", "uses", "stops", "turns", "shows", "starts", "adds", "takes", "puts", "builds", "repeats", "copies", "means", "comes", "changes", "sends", "works", "controls", "stores", "raises", "handles", "checks", "gets", "sets", "with", "that", "when", "from", "into", "each", "once", "only", "same", "back", "line", "many", "work", "small", "case", "full", "short", "need", "whole", "wrong", "than", "high", "what", "must", "your", "them", "then", "this", "have", "does", "will", "also", "just", "more", "most", "some", "such", "very", "well", "even", "here", "both", "they", "were", "been", "over", "name", "value", "values", "item", "items"]);
+var STOP_WORDS2 = /* @__PURE__ */ new Set(["because", "between", "through", "without", "another", "however", "therefore", "something", "different", "example", "examples", "usually", "learning", "learners", "should", "would", "could", "their", "there", "these", "those", "which", "while", "where", "about", "above", "after", "before", "being", "under", "other", "every", "always", "never", "often", "first", "second", "called", "using", "makes", "points", "keeps", "runs", "needs", "gives", "calls", "uses", "stops", "turns", "shows", "starts", "adds", "takes", "puts", "builds", "repeats", "copies", "means", "comes", "changes", "sends", "works", "controls", "stores", "raises", "handles", "checks", "gets", "sets", "with", "that", "when", "from", "into", "each", "once", "only", "same", "back", "line", "many", "work", "small", "case", "full", "short", "need", "whole", "wrong", "than", "high", "what", "must", "your", "them", "then", "this", "have", "does", "will", "also", "just", "more", "most", "some", "such", "very", "well", "even", "here", "both", "they", "were", "been", "over", "name", "value", "values", "item", "items"]);
 var glossaryFor = (lesson) => {
   const sentences = (lesson?.intro ? [lesson.intro] : []).concat(lesson?.points || []);
   const text = sentences.join(" ");
@@ -3467,7 +4245,7 @@ var glossaryFor = (lesson) => {
   const counts = /* @__PURE__ */ new Map();
   words2.forEach((raw) => {
     const w = raw.replace(/^-|-$/g, "").toLowerCase();
-    if (w.length < 4 || STOP_WORDS.has(w)) return;
+    if (w.length < 4 || STOP_WORDS2.has(w)) return;
     counts.set(w, (counts.get(w) || 0) + 1);
   });
   const byFreq = (a, b) => b[1] - a[1] || b[0].length - a[0].length;
@@ -4311,6 +5089,24 @@ add("GET", "/api/me/gamification", async ({ user }) => {
     earned: every.filter((b) => b.earned).length,
     total: every.length
   });
+});
+var chatLimiter = createRateLimiter({ limit: 30, windowMs: 6e4 });
+add("POST", "/api/mt/chat", async ({ user, body }) => {
+  const { message, courseId, history } = parseChatBody(body);
+  if (!message) return fail(400, "Type a question for MT.");
+  if (!chatLimiter(user.id)) return fail(429, "Too many messages. Wait a moment and try again.");
+  const rows = await all("SELECT id, title, payload FROM custom_courses WHERE user_id = ? ORDER BY id DESC LIMIT 5", user.id);
+  const masteryRows = await all("SELECT skill, value FROM mastery WHERE user_id = ? ORDER BY value ASC LIMIT 3", user.id);
+  const result = answerChat({
+    message,
+    courseId,
+    history,
+    classKey: user.class_key,
+    ownCourses: ownCoursesFromRows(rows),
+    masteryRows
+  });
+  if (result.error) return fail(result.status || 404, result.error);
+  return json(result);
 });
 add("GET", "/api/health", async () => {
   const row = await one("SELECT COUNT(*) n FROM users");

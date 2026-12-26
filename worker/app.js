@@ -19,6 +19,7 @@ import { algorithmFor, buildPath, classPlan } from '../server/algorithms.js'
 import { prepareQuestions, studyPlan, explanationFor } from '../server/classStrategies.js'
 import { updateMastery, masteryOf, confidenceScore, zoneFor, expectedSeconds, classFromZones, levelFromXp } from './tracing.js'
 import { defineTerm, hasDefinition } from '../server/content/glossary.js'
+import { parseChatBody, ownCoursesFromRows, answerChat, createRateLimiter } from '../server/nlp/chat.js'
 
 const VALID_CLASSES = new Set(['mastery', 'impostor', 'blindspot', 'discovery'])
 const modeOf = (url, user) => {
@@ -987,6 +988,26 @@ add('GET', '/api/me/gamification', async ({ user }) => {
     earned: every.filter((b) => b.earned).length,
     total: every.length,
   })
+})
+
+/* MT chat: same NLP pipeline as the Node server, with D1 data. */
+const chatLimiter = createRateLimiter({ limit: 30, windowMs: 60000 })
+add('POST', '/api/mt/chat', async ({ user, body }) => {
+  const { message, courseId, history } = parseChatBody(body)
+  if (!message) return fail(400, 'Type a question for MT.')
+  if (!chatLimiter(user.id)) return fail(429, 'Too many messages. Wait a moment and try again.')
+  const rows = await all('SELECT id, title, payload FROM custom_courses WHERE user_id = ? ORDER BY id DESC LIMIT 5', user.id)
+  const masteryRows = await all('SELECT skill, value FROM mastery WHERE user_id = ? ORDER BY value ASC LIMIT 3', user.id)
+  const result = answerChat({
+    message,
+    courseId,
+    history,
+    classKey: user.class_key,
+    ownCourses: ownCoursesFromRows(rows),
+    masteryRows,
+  })
+  if (result.error) return fail(result.status || 404, result.error)
+  return json(result)
 })
 
 add('GET', '/api/health', async () => {

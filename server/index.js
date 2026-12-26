@@ -13,6 +13,7 @@ import { prepareQuestions, studyPlan, explanationFor } from './classStrategies.j
 import { updateMastery, masteryOf, confidenceScore, zoneFor, expectedSeconds, classFromZones, levelFromXp } from './tracing.js'
 import { defineTerm, hasDefinition } from './content/glossary.js'
 import { seedDemo } from './seed.js'
+import { parseChatBody, ownCoursesFromRows, answerChat, createRateLimiter } from './nlp/chat.js'
 
 const app = express()
 
@@ -1057,6 +1058,27 @@ app.post('/api/search', authMiddleware, async (req, res) => {
     console.error('[search]', err?.message || err)
     res.status(502).json({ error: 'Web search is not reachable right now. Try again in a moment.', results: [] })
   }
+})
+
+/* MT chat: intent recognition plus retrieval over real course material. No mock replies. */
+const chatLimiter = createRateLimiter({ limit: 30, windowMs: 60000 })
+app.post('/api/mt/chat', authMiddleware, (req, res) => {
+  const { message, courseId, history } = parseChatBody(req.body)
+  if (!message) return res.status(400).json({ error: 'Type a question for MT.' })
+  if (!chatLimiter(req.user.id)) return res.status(429).json({ error: 'Too many messages. Wait a moment and try again.' })
+  const user = one('SELECT class_key FROM users WHERE id = ?', req.user.id)
+  const rows = all('SELECT id, title, payload FROM custom_courses WHERE user_id = ? ORDER BY id DESC LIMIT 5', req.user.id)
+  const masteryRows = all('SELECT skill, value FROM mastery WHERE user_id = ? ORDER BY value ASC LIMIT 3', req.user.id)
+  const result = answerChat({
+    message,
+    courseId,
+    history,
+    classKey: user?.class_key,
+    ownCourses: ownCoursesFromRows(rows),
+    masteryRows,
+  })
+  if (result.error) return res.status(result.status || 404).json({ error: result.error })
+  res.json(result)
 })
 
 const shutdown = () => {

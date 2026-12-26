@@ -26,3 +26,6 @@ server/data/*.db
 # OS files
 .DS_Store
 Thumbs.db
+
+# Reference repos checked for the NLP layer (large archives, not needed to run the app)
+/NLP/

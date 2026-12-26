@@ -1,49 +1,83 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import Icon from '../lib/Icon'
-import { mtReplies, mtSuggestions } from '../data/mock'
+import { api } from '../lib/api'
+import { useAuth } from '../lib/useLocalState'
+import { mtSuggestions } from '../data/mock'
 
-const seed = [
-  {
-    from: 'mt',
-    text: 'Hi Sufiya. I am MT, your tutor. I can see your Impostor class needs proof of competence, so let us turn correct answers into calm ones. What should we work on?',
-  },
-]
+const CLASS_HINT = {
+  mastery: 'Your class is Mastery. Ask for hard cases and edge details.',
+  impostor: 'Your class is Impostor. Answers come with proof of what you already know.',
+  blindspot: 'Your class is Blind Spot. Answers name the common mix-up first.',
+  discovery: 'Your class is Discovery. Answers come in simple steps.',
+}
+
+const greetingFor = (user) => {
+  const first = String(user?.name || '').trim().split(/\s+/)[0]
+  const hello = first ? `Hi ${first}. ` : 'Hi. '
+  return `${hello}I am MT, your tutor. I answer from your lessons and your uploaded material, and I show the source below each answer. ${
+    CLASS_HINT[user?.classKey] || CLASS_HINT.discovery
+  } What should we work on?`
+}
 
 export default function MTAssistant() {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  const [messages, setMessages] = useState(seed)
+  const [messages, setMessages] = useState(() => [{ from: 'mt', text: greetingFor(user), greet: true }])
+  const [suggestions, setSuggestions] = useState(mtSuggestions.slice(0, 3))
   const [text, setText] = useState('')
   const [typing, setTyping] = useState(false)
   const [voice, setVoice] = useState(false)
   const [speaking, setSpeaking] = useState(false)
+  const [failed, setFailed] = useState('')
   const bodyRef = useRef(null)
-  const replyIndex = useRef(0)
   const timer = useRef(null)
+
+  const courseId = useMemo(() => {
+    const seg = String(pathname || '').split('/').filter(Boolean)
+    if (seg[0] === 'learn' || seg[0] === 'catalog') return decodeURIComponent(seg[1] || '')
+    return ''
+  }, [pathname])
 
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight
   }, [messages, typing, open])
 
+  /* The greeting uses the signed-in learner. It is replaced once the profile loads. */
+  useEffect(() => {
+    if (!user?.name) return
+    setMessages((m) => (m.length === 1 && m[0].greet ? [{ from: 'mt', text: greetingFor(user), greet: true }] : m))
+  }, [user?.name, user?.classKey])
+
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const send = (raw) => {
-    const value = (raw ?? text).trim()
-    if (!value) return
-    setMessages((m) => [...m, { from: 'me', text: value }])
+  const send = async (raw, retry = false) => {
+    const value = String(raw ?? text).trim()
+    if (!value || typing) return
+    if (!retry) setMessages((m) => [...m, { from: 'me', text: value }])
     setText('')
+    setFailed('')
     setTyping(true)
-    timer.current = setTimeout(() => {
-      setTyping(false)
-      const reply = mtReplies[replyIndex.current % mtReplies.length]
-      replyIndex.current += 1
-      setMessages((m) => [...m, { from: 'mt', text: reply }])
+    const history = messages.filter((m) => !m.greet).slice(-6).map((m) => ({ from: m.from, text: m.text }))
+    try {
+      const data = await api('/mt/chat', { method: 'POST', body: { message: value, courseId, history } })
+      setMessages((m) => [...m, { from: 'mt', text: data.reply, sources: data.sources || [] }])
+      if (Array.isArray(data.suggestions) && data.suggestions.length) setSuggestions(data.suggestions.slice(0, 3))
       if (voice) {
         setSpeaking(true)
         timer.current = setTimeout(() => setSpeaking(false), 2600)
       }
-    }, 1100)
+    } catch (err) {
+      setMessages((m) => [...m, { from: 'mt', text: err?.message || 'MT cannot answer right now.', error: true }])
+      setFailed(value)
+    } finally {
+      setTyping(false)
+    }
   }
+
+  const letter = String(user?.name || 'You').trim()[0]?.toUpperCase() || 'Y'
 
   return (
     <>
@@ -75,7 +109,7 @@ export default function MTAssistant() {
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 13.5, fontWeight: 600 }}>MT · Metacognitive Tutor</div>
                 <div className="tiny" style={{ color: 'var(--mastery)', display: 'flex', alignItems: 'center', gap: 5 }}>
                   <span style={{ width: 5, height: 5, borderRadius: 9, background: 'currentColor', boxShadow: '0 0 8px currentColor' }} />
-                  {voice ? 'Voice mode on' : 'Online · knows your class'}
+                  {voice ? 'Voice mode on' : 'Online · answers from your lessons'}
                 </div>
               </div>
               <button className="icon-btn" onClick={() => setVoice((v) => !v)} title="Voice mode" aria-label="Toggle voice mode" style={voice ? { color: 'var(--cyan)', borderColor: 'rgba(79,70,229,.45)' } : undefined}>
@@ -89,8 +123,39 @@ export default function MTAssistant() {
             <div className="mt-body" ref={bodyRef}>
               {messages.map((m, i) => (
                 <div key={i} className={`msg ${m.from === 'me' ? 'me' : 'mt'}`}>
-                  <div className="av">{m.from === 'me' ? 'S' : 'MT'}</div>
-                  <div className="bubble">{m.text}</div>
+                  <div className="av">{m.from === 'me' ? letter : 'MT'}</div>
+                  <div className="bubble">
+                    {m.text}
+                    {m.sources?.length > 0 && (
+                      <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {m.sources.map((s, j) => (
+                          <span
+                            key={`${s.lessonId || s.title}-${j}`}
+                            style={{
+                              fontSize: 10.5,
+                              color: 'var(--text-3)',
+                              border: '1px solid rgba(148,163,184,.35)',
+                              borderRadius: 999,
+                              padding: '2px 8px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <Icon name={s.owner === 'upload' ? 'FileText' : 'BookOpen'} size={10} />
+                            {s.title}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {m.error && failed && (
+                      <div style={{ marginTop: 8 }}>
+                        <button type="button" className="btn btn-sm" onClick={() => send(failed, true)}>
+                          Try again
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ))}
               {typing && (
@@ -108,7 +173,7 @@ export default function MTAssistant() {
             </div>
 
             <div className="suggest">
-              {mtSuggestions.slice(0, 3).map((s) => (
+              {suggestions.map((s) => (
                 <button key={s} onClick={() => send(s)}>
                   {s}
                 </button>
@@ -131,8 +196,9 @@ export default function MTAssistant() {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 aria-label="Message MT"
+                maxLength={1000}
               />
-              <button type="submit" className="btn btn-primary" style={{ padding: '0 14px', height: 38 }} aria-label="Send">
+              <button type="submit" className="btn btn-primary" style={{ padding: '0 14px', height: 38 }} aria-label="Send" disabled={typing}>
                 <Icon name="Send" size={15} />
               </button>
             </form>
