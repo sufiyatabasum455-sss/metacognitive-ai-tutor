@@ -22,6 +22,7 @@ Cloudflare Worker, so there is one version of the logic.
 - `embeddings.js` - local hashing vectoriser (384 values) and cosine similarity. No API key.
 - `retriever.js` - scores chunks against a question and drops weak matches.
 - `corpus.js` - builds chunks from the built-in curriculum and from the learner's own uploads.
+  It also adds one overview entry per course (course name and real lesson titles).
 - `tutor.js` - builds the reply, keeps every fact inside the retrieved text, and adapts the
   framing to the four metacognitive classes.
 - `chat.js` - request limits, ownership checks, weak-topic loading and a per-user rate limit.
@@ -53,11 +54,22 @@ Response:
 None. The pipeline uses no external service, so there are no keys to set. It runs the same
 on `npm run dev` and on the deployed Worker.
 
+## Matching order
+
+1. Search the learner's current course (and their own uploads).
+2. If nothing matches, search every built-in course and the learner's own uploads. A lesson
+   from another course is labelled with that course name, for example "the Data Structures &
+   Algorithms lesson “Recursion and backtracking”".
+3. If a question names a course ("What is machine learning?"), MT lists that course's real
+   lesson titles.
+4. If nothing matches, MT says it could not find the topic. It does not guess.
+
 ## Limits
 
 - Retrieval compares words and word pieces (stems and trigrams), not deep meaning. Content
   without shared words may not be found. In that case MT says it could not find the topic
-  instead of guessing.
+  instead of guessing. For example, "How does a computer learn using examples?" does not
+  match the Machine Learning lessons because they share no content words.
 - Free-text answer grading, generated questions and a hosted language model are not part of
   this step.
 - If an AI provider is added later, replace `embed()` in `embeddings.js` and the reply

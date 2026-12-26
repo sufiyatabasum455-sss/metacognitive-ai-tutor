@@ -31,8 +31,13 @@ const CLASS_FRAME = {
 
 const frameFor = (classKey) => CLASS_FRAME[classKey] || CLASS_FRAME.discovery
 
-const SOURCE_LABEL = (chunk) =>
-  chunk.owner === 'upload' ? `your material “${chunk.title}”` : `the lesson “${chunk.title}”`
+const SOURCE_LABEL = (chunk, currentCourseId = '') => {
+  if (chunk.owner === 'upload') return `your material “${chunk.title}”`
+  if (currentCourseId && chunk.courseId !== currentCourseId && chunk.courseTitle) {
+    return `the ${chunk.courseTitle} lesson “${chunk.title}”`
+  }
+  return `the lesson “${chunk.title}”`
+}
 
 const STUDY_TAIL = {
   mastery: 'Do the hard item first and skip what you already know.',
@@ -167,8 +172,26 @@ function quizReply({ ranked, frame, intentInfo, history = [] }) {
   }
 }
 
+/* Reply for a question that names the course itself, for example "What is machine learning?".
+   It lists the real lesson titles and never adds facts that are not in the course. */
+function overviewReply({ chunk, intent, classKey, intentInfo }) {
+  const frame = frameFor(classKey)
+  const titles = chunk.lessonTitles || []
+  const list = titles.slice(0, 8).map((t) => `“${clip(t, 50)}”`).join(', ')
+  const more = titles.length > 8 ? ` and ${titles.length - 8} more` : ''
+  const first = titles[0]
+  return {
+    reply: `${frame.lead} “${chunk.title}” is a full course here with ${titles.length} lessons: ${list}${more}. Name a lesson to start, for example “Explain ${first}”.`,
+    intent,
+    confidence: intentInfo.confidence,
+    grounded: true,
+    sources: [],
+    suggestions: first ? [`Explain ${first}`, `Quiz me on ${first}`, 'What should I revise next?'] : frame.suggestions,
+  }
+}
+
 /** Main entry. Returns { reply, intent, confidence, grounded, sources, suggestions, quiz? }. */
-export function tutorReply({ message, history = [], classKey = 'discovery', chunks = [], weakTopics = [], hasRecords = false } = {}) {
+export function tutorReply({ message, history = [], classKey = 'discovery', chunks = [], weakTopics = [], hasRecords = false, currentCourseId = '' } = {}) {
   const frame = frameFor(classKey)
   const intentInfo = classifyIntent(message)
   let intent = intentInfo.intent
@@ -178,7 +201,7 @@ export function tutorReply({ message, history = [], classKey = 'discovery', chun
     /* Free-text grading is not enabled yet. Do not pretend to grade it. */
     const ranked = rankChunks(query, chunks, { topK: 2 })
     const body = ranked.length
-      ? `Here is the idea again so you can check yourself. From ${SOURCE_LABEL(ranked[0])}: “${bestSentences(ranked[0], contentWords(query), 2).join(' ')}”`
+      ? `Here is the idea again so you can check yourself. From ${SOURCE_LABEL(ranked[0], currentCourseId)}: “${bestSentences(ranked[0], contentWords(query), 2).join(' ')}”`
       : 'I only answer from your course material right now, and I could not find this topic there.'
     return {
       reply: `${frame.lead} I cannot grade free-text answers yet. ${body}`,
@@ -204,6 +227,8 @@ export function tutorReply({ message, history = [], classKey = 'discovery', chun
   const top = ranked[0]
   const terms = contentWords(query)
 
+  if (top.overview) return overviewReply({ chunk: top, intent, classKey, intentInfo })
+
   if (intent === 'summarize') {
     const points = ranked
       .map((chunk) => bestSentences(chunk, terms, 1)[0])
@@ -211,7 +236,7 @@ export function tutorReply({ message, history = [], classKey = 'discovery', chun
       .slice(0, 3)
     const body = points.map((p, i) => `${i + 1}) ${p}`).join(' ')
     return {
-      reply: `${frame.lead} Key points from ${SOURCE_LABEL(top)}${ranked.length > 1 ? ' and related lessons' : ''}: ${body}`,
+      reply: `${frame.lead} Key points from ${SOURCE_LABEL(top, currentCourseId)}${ranked.length > 1 ? ' and related lessons' : ''}: ${body}`,
       intent: 'summarize',
       confidence: intentInfo.confidence,
       grounded: true,
@@ -229,7 +254,7 @@ export function tutorReply({ message, history = [], classKey = 'discovery', chun
     }
     const code = ranked.map((c) => c.code).find(Boolean)
     if (examples.length || code) {
-      const quote = examples.length ? `Examples from ${SOURCE_LABEL(top)}: ${examples.map((e) => `“${clip(e)}”`).join(' ')}` : `Example from ${SOURCE_LABEL(top)}:`
+      const quote = examples.length ? `Examples from ${SOURCE_LABEL(top, currentCourseId)}: ${examples.map((e) => `“${clip(e)}”`).join(' ')}` : `Example from ${SOURCE_LABEL(top, currentCourseId)}:`
       const codePart = code ? ` Code: ${clip(code, 220)}` : ''
       return {
         reply: `${frame.lead} ${quote}${codePart} ${frame.tail}`,
@@ -242,7 +267,7 @@ export function tutorReply({ message, history = [], classKey = 'discovery', chun
     }
     const body = bestSentences(top, terms, 2).join(' ')
     return {
-      reply: `${frame.lead} ${SOURCE_LABEL(top)} has no example sentence for this topic. Here is the rule it gives: “${body}” ${frame.tail}`,
+      reply: `${frame.lead} ${SOURCE_LABEL(top, currentCourseId)} has no example sentence for this topic. Here is the rule it gives: “${body}” ${frame.tail}`,
       intent: 'example',
       confidence: intentInfo.confidence,
       grounded: true,
@@ -256,7 +281,7 @@ export function tutorReply({ message, history = [], classKey = 'discovery', chun
   const picked = bestSentences(top, terms, limit)
   const body = picked.join(' ')
   const steps = intent === 'clarify' && picked.length > 1 ? ` In smaller steps: ${picked.map((s, i) => `${i + 1}) ${s}`).join(' ')}` : ''
-  const reply = `${frame.lead} From ${SOURCE_LABEL(top)}: “${body}”${steps} ${frame.tail}`
+  const reply = `${frame.lead} From ${SOURCE_LABEL(top, currentCourseId)}: “${body}”${steps} ${frame.tail}`
   return {
     reply: reply.replace(/\s+/g, ' ').trim(),
     intent,

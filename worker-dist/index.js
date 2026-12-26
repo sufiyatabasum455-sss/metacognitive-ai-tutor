@@ -6,9 +6,6 @@ var __export = (target, all3) => {
 
 // worker/db.js
 var DB = null;
-function initDb(database) {
-  DB = database;
-}
 var bound = (sql, params) => DB.prepare(sql).bind(...params);
 async function one(sql, ...params) {
   return await bound(sql, params).first() || null;
@@ -53,47 +50,6 @@ function publicUser(u) {
     detectionDone: !!u.detection_done,
     joined: u.created_at
   };
-}
-var SCHEMA = `
-CREATE TABLE IF NOT EXISTS users (   id INTEGER PRIMARY KEY AUTOINCREMENT,   name TEXT NOT NULL,   email TEXT NOT NULL UNIQUE,   pass_hash TEXT NOT NULL,   salt TEXT NOT NULL,   class_key TEXT DEFAULT 'discovery',   xp INTEGER DEFAULT 0,   level INTEGER DEFAULT 1,   streak INTEGER DEFAULT 0,   goal INTEGER DEFAULT 20,   timezone TEXT DEFAULT 'ist',   avatar TEXT,   onboarding_done INTEGER DEFAULT 0,   detection_done INTEGER DEFAULT 0,   created_at TEXT NOT NULL );
-CREATE TABLE IF NOT EXISTS sessions (   token TEXT PRIMARY KEY,   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,   created_at TEXT NOT NULL );
-CREATE TABLE IF NOT EXISTS lesson_progress (   user_id INTEGER NOT NULL,   course_id TEXT NOT NULL,   lesson_id TEXT NOT NULL,   done INTEGER DEFAULT 0,   best_score INTEGER DEFAULT 0,   attempts INTEGER DEFAULT 0,   seconds INTEGER DEFAULT 0,   updated_at TEXT NOT NULL,   PRIMARY KEY (user_id, lesson_id) );
-CREATE TABLE IF NOT EXISTS answers (   id INTEGER PRIMARY KEY AUTOINCREMENT,   user_id INTEGER NOT NULL,   course_id TEXT NOT NULL,   lesson_id TEXT NOT NULL,   question_id TEXT NOT NULL,   choice INTEGER,   correct INTEGER NOT NULL,   confidence INTEGER NOT NULL,   seconds INTEGER NOT NULL,   zone TEXT NOT NULL,   created_at TEXT NOT NULL );
-CREATE TABLE IF NOT EXISTS attempts (   id INTEGER PRIMARY KEY AUTOINCREMENT,   user_id INTEGER NOT NULL,   kind TEXT NOT NULL,   title TEXT,   score INTEGER DEFAULT 0,   total INTEGER DEFAULT 0,   confidence INTEGER DEFAULT 0,   zone TEXT,   strikes INTEGER DEFAULT 0,   created_at TEXT NOT NULL );
-CREATE TABLE IF NOT EXISTS attempt_items (   attempt_id INTEGER NOT NULL REFERENCES attempts(id) ON DELETE CASCADE,   question_id TEXT NOT NULL,   choice INTEGER,   correct INTEGER NOT NULL,   confidence INTEGER NOT NULL,   seconds INTEGER NOT NULL,   zone TEXT NOT NULL );
-CREATE TABLE IF NOT EXISTS notes (   user_id INTEGER NOT NULL,   lesson_id TEXT NOT NULL,   course_id TEXT NOT NULL,   body TEXT NOT NULL,   updated_at TEXT NOT NULL,   PRIMARY KEY (user_id, lesson_id) );
-CREATE TABLE IF NOT EXISTS bookmarks (   user_id INTEGER NOT NULL,   course_id TEXT NOT NULL,   created_at TEXT NOT NULL,   PRIMARY KEY (user_id, course_id) );
-CREATE TABLE IF NOT EXISTS mastery (   user_id INTEGER NOT NULL,   skill TEXT NOT NULL,   value REAL NOT NULL,   updated_at TEXT NOT NULL,   PRIMARY KEY (user_id, skill) );
-CREATE TABLE IF NOT EXISTS events (   id INTEGER PRIMARY KEY AUTOINCREMENT,   user_id INTEGER NOT NULL,   kind TEXT NOT NULL,   title TEXT NOT NULL,   meta TEXT,   tone TEXT,   created_at TEXT NOT NULL );
-CREATE TABLE IF NOT EXISTS prefs (   user_id INTEGER PRIMARY KEY,   json TEXT NOT NULL );
-CREATE TABLE IF NOT EXISTS uploads (   id INTEGER PRIMARY KEY AUTOINCREMENT,   user_id INTEGER NOT NULL,   filename TEXT NOT NULL,   kind TEXT,   status TEXT DEFAULT 'ready',   pages INTEGER DEFAULT 0,   course_id TEXT,   created_at TEXT NOT NULL );
-CREATE TABLE IF NOT EXISTS custom_courses (   id TEXT PRIMARY KEY,   user_id INTEGER NOT NULL,   title TEXT NOT NULL,   payload TEXT NOT NULL,   created_at TEXT NOT NULL );
-CREATE TABLE IF NOT EXISTS earned_badges (   user_id INTEGER NOT NULL,   badge_id TEXT NOT NULL,   created_at TEXT NOT NULL,   PRIMARY KEY (user_id, badge_id) );
-`;
-var ALTERS = [
-  "ALTER TABLE uploads ADD COLUMN course_id TEXT",
-  "ALTER TABLE users ADD COLUMN onboarding_done INTEGER DEFAULT 0",
-  "ALTER TABLE users ADD COLUMN detection_done INTEGER DEFAULT 0"
-];
-var schemaPromise = null;
-function ensureSchema() {
-  if (!schemaPromise) {
-    schemaPromise = (async () => {
-      await DB.exec(SCHEMA);
-      for (const sql of ALTERS) {
-        try {
-          await DB.exec(sql);
-        } catch {
-        }
-      }
-      await DB.exec("UPDATE users SET detection_done = 1 WHERE id IN (SELECT user_id FROM attempts WHERE kind = 'detection' AND total > 0)");
-      await DB.exec("UPDATE users SET onboarding_done = 1 WHERE id IN (SELECT user_id FROM attempts WHERE kind = 'detection' AND total > 0)");
-    })().catch((err) => {
-      schemaPromise = null;
-      throw err;
-    });
-  }
-  return schemaPromise;
 }
 
 // worker/auth.js
@@ -1967,172 +1923,6 @@ function pickQuestions(kind, count) {
   });
 }
 
-// worker/tracing.js
-var PARAMS = { pInit: 0.35, pLearn: 0.18, pSlip: 0.08, pGuess: 0.22 };
-async function masteryOf(userId, skill) {
-  const row = await one("SELECT value FROM mastery WHERE user_id = ? AND skill = ?", userId, skill);
-  return row ? row.value : PARAMS.pInit;
-}
-async function updateMastery(userId, skill, correct) {
-  const { pLearn, pSlip, pGuess } = PARAMS;
-  const pL = await masteryOf(userId, skill);
-  const post = correct ? pL * (1 - pSlip) / (pL * (1 - pSlip) + (1 - pL) * pGuess) : pL * pSlip / (pL * pSlip + (1 - pL) * (1 - pGuess));
-  const next = Math.min(0.995, post + (1 - post) * pLearn);
-  await run(
-    `INSERT INTO mastery (user_id, skill, value, updated_at) VALUES (?,?,?,?)
-     ON CONFLICT(user_id, skill) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-    userId,
-    skill,
-    next,
-    now()
-  );
-  return next;
-}
-function confidenceScore(confidence, seconds, expected) {
-  const reported = { 1: 0.1, 2: 0.3, 3: 0.5, 4: 0.72, 5: 0.92 }[confidence] ?? 0.5;
-  const ratio = expected > 0 ? seconds / expected : 1;
-  const speed = ratio <= 0.8 ? 1 : ratio <= 1.4 ? 0.8 : ratio <= 2 ? 0.55 : 0.3;
-  return Math.max(0, Math.min(1, reported * 0.75 + speed * 0.25));
-}
-function zoneFor(correct, confidence) {
-  if (correct) return confidence >= 0.6 ? "mastery" : "impostor";
-  return confidence >= 0.6 ? "blindspot" : "discovery";
-}
-function expectedSeconds(difficulty) {
-  return difficulty === "easy" ? 22 : difficulty === "medium" ? 42 : 78;
-}
-function classFromZones(zones) {
-  const entries = Object.entries(zones);
-  if (!entries.length) return "discovery";
-  return entries.sort((a, b) => b[1] - a[1])[0][0];
-}
-function levelFromXp(xp) {
-  return Math.max(1, Math.floor(xp / 600) + 1);
-}
-
-// worker/seed.js
-var seeded = null;
-function seedDemo() {
-  if (!seeded) {
-    seeded = runSeed().catch((err) => {
-      seeded = null;
-      throw err;
-    });
-  }
-  return seeded;
-}
-async function runSeed() {
-  const email = "sufiya@metatutor.ai";
-  if (await one("SELECT id FROM users WHERE email = ?", email)) return;
-  const { hash, salt } = await hashPassword("metatutor");
-  const info = await run(
-    "INSERT INTO users (name, email, pass_hash, salt, class_key, xp, level, created_at) VALUES (?,?,?,?,?,?,?,?)",
-    "Sufiya Tabasum",
-    email,
-    hash,
-    salt,
-    "impostor",
-    7480,
-    13,
-    new Date(Date.now() - 1e3 * 60 * 60 * 24 * 40).toISOString()
-  );
-  const userId = Number(info.lastInsertRowid);
-  const lessons = lessonsFor("python");
-  const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
-  const first = lessons.slice(0, 3);
-  for (let li = 0; li < first.length; li += 1) {
-    const lesson = first[li];
-    const qs = lesson.questions;
-    for (let qi = 0; qi < qs.length; qi += 1) {
-      const q10 = qs[qi];
-      const correct = qi !== 3;
-      const confidence = qi === 0 ? 3 : qi === 1 ? 4 : 5;
-      await run(
-        "INSERT INTO answers (user_id, course_id, lesson_id, question_id, choice, correct, confidence, seconds, zone, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-        userId,
-        "python",
-        lesson.id,
-        q10.id,
-        correct ? q10.answer : (q10.answer + 1) % 4,
-        correct ? 1 : 0,
-        confidence,
-        correct ? 26 + qi * 6 : 70,
-        correct ? confidence >= 4 ? "mastery" : "impostor" : "blindspot",
-        daysAgo(12 - li * 3 - qi)
-      );
-    }
-    await run(
-      "INSERT INTO lesson_progress (user_id, course_id, lesson_id, done, best_score, attempts, seconds, updated_at) VALUES (?,?,?,?,?,?,?,?)",
-      userId,
-      "python",
-      lesson.id,
-      li < 2 ? 1 : 0,
-      li < 2 ? 100 : 50,
-      1,
-      480,
-      daysAgo(10 - li)
-    );
-    await run(
-      `INSERT INTO mastery (user_id, skill, value, updated_at) VALUES (?,?,?,?)
-       ON CONFLICT(user_id, skill) DO UPDATE SET value = excluded.value`,
-      userId,
-      `python:${lesson.id}`,
-      Math.min(0.92, PARAMS.pInit + 0.18 * (3 - li)),
-      now()
-    );
-  }
-  await run(
-    "INSERT INTO attempts (user_id, kind, title, score, total, confidence, zone, strikes, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
-    userId,
-    "detection",
-    "Class Detection",
-    7,
-    8,
-    58,
-    "impostor",
-    0,
-    daysAgo(6)
-  );
-  await run(
-    "INSERT INTO attempts (user_id, kind, title, score, total, confidence, zone, strikes, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
-    userId,
-    "confirmation",
-    "Class Confirmation",
-    6,
-    8,
-    52,
-    "impostor",
-    1,
-    daysAgo(5)
-  );
-  await run(
-    "INSERT INTO events (user_id, kind, title, meta, tone, created_at) VALUES (?,?,?,?,?,?)",
-    userId,
-    "quiz",
-    "Class Confirmation submitted",
-    "75% \xB7 impostor class",
-    "#8b5cf6",
-    daysAgo(5)
-  );
-  await run(
-    "INSERT INTO events (user_id, kind, title, meta, tone, created_at) VALUES (?,?,?,?,?,?)",
-    userId,
-    "lesson",
-    "Completed Lists and list comprehensions",
-    "100% \xB7 python",
-    "#7c5cfc",
-    daysAgo(4)
-  );
-  await run(
-    "INSERT INTO notes (user_id, lesson_id, course_id, body, updated_at) VALUES (?,?,?,?,?)",
-    userId,
-    "py-lists",
-    "python",
-    "A comprehension builds a new list. The filter runs before the output expression.",
-    daysAgo(4)
-  );
-}
-
 // src/data/mock.js
 var classes = {
   mastery: {
@@ -3427,6 +3217,49 @@ function explanationFor(classKey, question, pick = null) {
   return `${start} Step 1: Read the question: \u201C${clipText(text, 110)}\u201D. ${steps} Step ${last}: So the answer is \u201C${clipText(right, 80)}\u201D${wrong ? `, not \u201C${clipText(wrong, 60)}\u201D` : ""}. Simple picture: ${analogyFor(question)} You are ready for the next one.`;
 }
 
+// worker/tracing.js
+var PARAMS = { pInit: 0.35, pLearn: 0.18, pSlip: 0.08, pGuess: 0.22 };
+async function masteryOf(userId, skill) {
+  const row = await one("SELECT value FROM mastery WHERE user_id = ? AND skill = ?", userId, skill);
+  return row ? row.value : PARAMS.pInit;
+}
+async function updateMastery(userId, skill, correct) {
+  const { pLearn, pSlip, pGuess } = PARAMS;
+  const pL = await masteryOf(userId, skill);
+  const post = correct ? pL * (1 - pSlip) / (pL * (1 - pSlip) + (1 - pL) * pGuess) : pL * pSlip / (pL * pSlip + (1 - pL) * (1 - pGuess));
+  const next = Math.min(0.995, post + (1 - post) * pLearn);
+  await run(
+    `INSERT INTO mastery (user_id, skill, value, updated_at) VALUES (?,?,?,?)
+     ON CONFLICT(user_id, skill) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    userId,
+    skill,
+    next,
+    now()
+  );
+  return next;
+}
+function confidenceScore(confidence, seconds, expected) {
+  const reported = { 1: 0.1, 2: 0.3, 3: 0.5, 4: 0.72, 5: 0.92 }[confidence] ?? 0.5;
+  const ratio = expected > 0 ? seconds / expected : 1;
+  const speed = ratio <= 0.8 ? 1 : ratio <= 1.4 ? 0.8 : ratio <= 2 ? 0.55 : 0.3;
+  return Math.max(0, Math.min(1, reported * 0.75 + speed * 0.25));
+}
+function zoneFor(correct, confidence) {
+  if (correct) return confidence >= 0.6 ? "mastery" : "impostor";
+  return confidence >= 0.6 ? "blindspot" : "discovery";
+}
+function expectedSeconds(difficulty) {
+  return difficulty === "easy" ? 22 : difficulty === "medium" ? 42 : 78;
+}
+function classFromZones(zones) {
+  const entries = Object.entries(zones);
+  if (!entries.length) return "discovery";
+  return entries.sort((a, b) => b[1] - a[1])[0][0];
+}
+function levelFromXp(xp) {
+  return Math.max(1, Math.floor(xp / 600) + 1);
+}
+
 // server/nlp/preprocess.js
 var STOP_WORDS = /* @__PURE__ */ new Set([
   "a",
@@ -3726,7 +3559,25 @@ function cosine(a, b) {
 
 // server/nlp/corpus.js
 var MAX_QUESTIONS_PER_LESSON = 12;
-function lessonChunks(lesson, { courseId, owner }) {
+function overviewChunk(courseId, track2) {
+  const titles = (track2.lessons || []).map((l) => l.title).filter(Boolean);
+  const content = `${track2.title}. This course has ${titles.length} lessons: ${titles.join("; ")}.`;
+  return {
+    id: `${courseId}:overview:0`,
+    courseId,
+    lessonId: "",
+    title: track2.title,
+    courseTitle: track2.title,
+    owner: "curriculum",
+    overview: true,
+    lessonTitles: titles,
+    content,
+    code: "",
+    questions: [],
+    vector: embed(`${track2.title} ${content}`)
+  };
+}
+function lessonChunks(lesson, { courseId, courseTitle, owner }) {
   const text = [lesson.title, lesson.intro, ...Array.isArray(lesson.points) ? lesson.points : [], lesson.sourceText || ""].filter(Boolean).join("\n\n");
   const pieces = chunkText(text, { maxChars: 800, overlapSentences: 1 });
   const questions = (Array.isArray(lesson.questions) ? lesson.questions : []).slice(0, MAX_QUESTIONS_PER_LESSON).filter((q10) => q10 && q10.text && Array.isArray(q10.options)).map((q10) => ({ id: q10.id, text: q10.text, options: q10.options, difficulty: q10.difficulty || "medium" }));
@@ -3737,6 +3588,7 @@ function lessonChunks(lesson, { courseId, owner }) {
       courseId,
       lessonId: lesson.id,
       title: lesson.title || piece.heading || "Lesson",
+      courseTitle: courseTitle || "",
       owner,
       content,
       code: lesson.code || "",
@@ -3749,7 +3601,13 @@ function curriculumChunks(courseId) {
   const key = courseTrack[courseId] || "python";
   const track2 = tracks[key];
   if (!track2) return [];
-  return track2.lessons.flatMap((lesson) => lessonChunks(lesson, { courseId, owner: "curriculum" }));
+  return [
+    overviewChunk(courseId, track2),
+    ...track2.lessons.flatMap((lesson) => lessonChunks(lesson, { courseId, courseTitle: track2.title, owner: "curriculum" }))
+  ];
+}
+function allCourseChunks() {
+  return Object.keys(tracks).flatMap((key) => curriculumChunks(key));
 }
 function uploadedChunks(courses2 = []) {
   return courses2.flatMap(
@@ -3762,7 +3620,7 @@ function uploadedChunks(courses2 = []) {
           points: lesson.points || [],
           sourceText: lesson.sourceText || ""
         },
-        { courseId: course.id, owner: "upload" }
+        { courseId: course.id, courseTitle: course.title || "Uploaded course", owner: "upload" }
       )
     )
   );
@@ -3921,7 +3779,13 @@ var CLASS_FRAME = {
   }
 };
 var frameFor = (classKey) => CLASS_FRAME[classKey] || CLASS_FRAME.discovery;
-var SOURCE_LABEL = (chunk) => chunk.owner === "upload" ? `your material \u201C${chunk.title}\u201D` : `the lesson \u201C${chunk.title}\u201D`;
+var SOURCE_LABEL = (chunk, currentCourseId = "") => {
+  if (chunk.owner === "upload") return `your material \u201C${chunk.title}\u201D`;
+  if (currentCourseId && chunk.courseId !== currentCourseId && chunk.courseTitle) {
+    return `the ${chunk.courseTitle} lesson \u201C${chunk.title}\u201D`;
+  }
+  return `the lesson \u201C${chunk.title}\u201D`;
+};
 var STUDY_TAIL = {
   mastery: "Do the hard item first and skip what you already know.",
   impostor: "Start with one easy win to prove what you already know.",
@@ -4038,14 +3902,29 @@ function quizReply({ ranked, frame, intentInfo, history = [] }) {
     }
   };
 }
-function tutorReply({ message, history = [], classKey = "discovery", chunks = [], weakTopics = [], hasRecords = false } = {}) {
+function overviewReply({ chunk, intent, classKey, intentInfo }) {
+  const frame = frameFor(classKey);
+  const titles = chunk.lessonTitles || [];
+  const list = titles.slice(0, 8).map((t) => `\u201C${clip(t, 50)}\u201D`).join(", ");
+  const more = titles.length > 8 ? ` and ${titles.length - 8} more` : "";
+  const first = titles[0];
+  return {
+    reply: `${frame.lead} \u201C${chunk.title}\u201D is a full course here with ${titles.length} lessons: ${list}${more}. Name a lesson to start, for example \u201CExplain ${first}\u201D.`,
+    intent,
+    confidence: intentInfo.confidence,
+    grounded: true,
+    sources: [],
+    suggestions: first ? [`Explain ${first}`, `Quiz me on ${first}`, "What should I revise next?"] : frame.suggestions
+  };
+}
+function tutorReply({ message, history = [], classKey = "discovery", chunks = [], weakTopics = [], hasRecords = false, currentCourseId = "" } = {}) {
   const frame = frameFor(classKey);
   const intentInfo = classifyIntent(message);
   let intent = intentInfo.intent;
   const query = queryText(message);
   if (intent === "check_answer") {
     const ranked2 = rankChunks(query, chunks, { topK: 2 });
-    const body2 = ranked2.length ? `Here is the idea again so you can check yourself. From ${SOURCE_LABEL(ranked2[0])}: \u201C${bestSentences(ranked2[0], contentWords(query), 2).join(" ")}\u201D` : "I only answer from your course material right now, and I could not find this topic there.";
+    const body2 = ranked2.length ? `Here is the idea again so you can check yourself. From ${SOURCE_LABEL(ranked2[0], currentCourseId)}: \u201C${bestSentences(ranked2[0], contentWords(query), 2).join(" ")}\u201D` : "I only answer from your course material right now, and I could not find this topic there.";
     return {
       reply: `${frame.lead} I cannot grade free-text answers yet. ${body2}`,
       intent: "check_answer",
@@ -4065,11 +3944,12 @@ function tutorReply({ message, history = [], classKey = "discovery", chunks = []
   }
   const top = ranked[0];
   const terms = contentWords(query);
+  if (top.overview) return overviewReply({ chunk: top, intent, classKey, intentInfo });
   if (intent === "summarize") {
     const points = ranked.map((chunk) => bestSentences(chunk, terms, 1)[0]).filter(Boolean).slice(0, 3);
     const body2 = points.map((p, i) => `${i + 1}) ${p}`).join(" ");
     return {
-      reply: `${frame.lead} Key points from ${SOURCE_LABEL(top)}${ranked.length > 1 ? " and related lessons" : ""}: ${body2}`,
+      reply: `${frame.lead} Key points from ${SOURCE_LABEL(top, currentCourseId)}${ranked.length > 1 ? " and related lessons" : ""}: ${body2}`,
       intent: "summarize",
       confidence: intentInfo.confidence,
       grounded: true,
@@ -4086,7 +3966,7 @@ function tutorReply({ message, history = [], classKey = "discovery", chunks = []
     }
     const code = ranked.map((c) => c.code).find(Boolean);
     if (examples.length || code) {
-      const quote = examples.length ? `Examples from ${SOURCE_LABEL(top)}: ${examples.map((e) => `\u201C${clip(e)}\u201D`).join(" ")}` : `Example from ${SOURCE_LABEL(top)}:`;
+      const quote = examples.length ? `Examples from ${SOURCE_LABEL(top, currentCourseId)}: ${examples.map((e) => `\u201C${clip(e)}\u201D`).join(" ")}` : `Example from ${SOURCE_LABEL(top, currentCourseId)}:`;
       const codePart = code ? ` Code: ${clip(code, 220)}` : "";
       return {
         reply: `${frame.lead} ${quote}${codePart} ${frame.tail}`,
@@ -4099,7 +3979,7 @@ function tutorReply({ message, history = [], classKey = "discovery", chunks = []
     }
     const body2 = bestSentences(top, terms, 2).join(" ");
     return {
-      reply: `${frame.lead} ${SOURCE_LABEL(top)} has no example sentence for this topic. Here is the rule it gives: \u201C${body2}\u201D ${frame.tail}`,
+      reply: `${frame.lead} ${SOURCE_LABEL(top, currentCourseId)} has no example sentence for this topic. Here is the rule it gives: \u201C${body2}\u201D ${frame.tail}`,
       intent: "example",
       confidence: intentInfo.confidence,
       grounded: true,
@@ -4111,7 +3991,7 @@ function tutorReply({ message, history = [], classKey = "discovery", chunks = []
   const picked = bestSentences(top, terms, limit);
   const body = picked.join(" ");
   const steps = intent === "clarify" && picked.length > 1 ? ` In smaller steps: ${picked.map((s, i) => `${i + 1}) ${s}`).join(" ")}` : "";
-  const reply = `${frame.lead} From ${SOURCE_LABEL(top)}: \u201C${body}\u201D${steps} ${frame.tail}`;
+  const reply = `${frame.lead} From ${SOURCE_LABEL(top, currentCourseId)}: \u201C${body}\u201D${steps} ${frame.tail}`;
   return {
     reply: reply.replace(/\s+/g, " ").trim(),
     intent,
@@ -4173,17 +4053,28 @@ function prepareChat({ courseId = "", ownCourses = [], masteryRows = [] } = {}) 
   const others = own.filter((c) => c.id !== chosen);
   return { courseId: chosen, chunks: [...curriculumChunks(chosen), ...uploadedChunks(others)], weakTopics };
 }
-function answerChat({ message, courseId, history, classKey, ownCourses, masteryRows }) {
+function answerChat({ message, courseId, history, classKey, ownCourses = [], masteryRows = [] }) {
   const context = prepareChat({ courseId, ownCourses, masteryRows });
   if (context.error) return context;
-  const result = tutorReply({
+  const base = {
     message,
     history,
     classKey: classKey || "discovery",
-    chunks: context.chunks,
     weakTopics: context.weakTopics,
-    hasRecords: Array.isArray(masteryRows) && masteryRows.length > 0
-  });
+    hasRecords: Array.isArray(masteryRows) && masteryRows.length > 0,
+    currentCourseId: context.courseId
+  };
+  let result = tutorReply({ ...base, chunks: context.chunks });
+  if (!result.grounded) {
+    const seen = /* @__PURE__ */ new Set();
+    const wide = [
+      ...context.chunks,
+      ...allCourseChunks(),
+      ...uploadedChunks(ownCourses.slice(0, MAX_UPLOADED_COURSES))
+    ].filter((c) => seen.has(c.id) ? false : (seen.add(c.id), true));
+    const retry = tutorReply({ ...base, chunks: wide });
+    if (retry.grounded) result = retry;
+  }
   return { ...result, courseId: context.courseId };
 }
 function createRateLimiter({ limit = 30, windowMs = 6e4 } = {}) {
@@ -5198,42 +5089,6 @@ var withCors = (res, headers) => {
   for (const [k, v] of Object.entries(headers)) res.headers.set(k, v);
   return res;
 };
-
-// worker/index.js
-var booted = null;
-var worker_default = {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/")) {
-      initDb(env.DB);
-      if (!booted) {
-        booted = (async () => {
-          await ensureSchema();
-          await seedDemo();
-        })().catch((err) => {
-          booted = null;
-          throw err;
-        });
-      }
-      try {
-        await booted;
-      } catch (err) {
-        console.error("[boot]", err?.stack || err);
-        return new Response(JSON.stringify({ error: "Server is not ready. Try again." }), {
-          status: 500,
-          headers: { "Content-Type": "application/json; charset=utf-8" }
-        });
-      }
-      return handleApi(request, url);
-    }
-    const res = await env.ASSETS.fetch(request);
-    if (res.status === 404 && (request.method === "GET" || request.method === "HEAD")) {
-      const fallback = new URL("/index.html", url);
-      return env.ASSETS.fetch(new Request(fallback.toString(), { method: request.method, headers: request.headers }));
-    }
-    return res;
-  }
-};
 export {
-  worker_default as default
+  handleApi
 };

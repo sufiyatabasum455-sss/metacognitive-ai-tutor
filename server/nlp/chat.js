@@ -1,7 +1,7 @@
 /* Request glue shared by the Node server and the Cloudflare Worker.
    Keeps the chat rules identical in both backends: input limits, learner-scoped corpus
    selection, weak-topic loading and a small per-user rate limit. */
-import { curriculumChunks, uploadedChunks, lessonTitle } from './corpus.js'
+import { curriculumChunks, uploadedChunks, lessonTitle, allCourseChunks } from './corpus.js'
 import { tutorReply } from './tutor.js'
 import { cleanText } from './preprocess.js'
 
@@ -69,17 +69,31 @@ export function prepareChat({ courseId = '', ownCourses = [], masteryRows = [] }
 }
 
 /** Full chat step: request -> corpus -> tutor reply. */
-export function answerChat({ message, courseId, history, classKey, ownCourses, masteryRows }) {
+export function answerChat({ message, courseId, history, classKey, ownCourses = [], masteryRows = [] }) {
   const context = prepareChat({ courseId, ownCourses, masteryRows })
   if (context.error) return context
-  const result = tutorReply({
+  const base = {
     message,
     history,
     classKey: classKey || 'discovery',
-    chunks: context.chunks,
     weakTopics: context.weakTopics,
     hasRecords: Array.isArray(masteryRows) && masteryRows.length > 0,
-  })
+    currentCourseId: context.courseId,
+  }
+  let result = tutorReply({ ...base, chunks: context.chunks })
+  if (!result.grounded) {
+    /* Second try: ask the same question against every built-in course and the learner's own
+       uploads. This finds a real topic that lives in another course, for example recursion
+       while the learner is in the Python course. */
+    const seen = new Set()
+    const wide = [
+      ...context.chunks,
+      ...allCourseChunks(),
+      ...uploadedChunks(ownCourses.slice(0, MAX_UPLOADED_COURSES)),
+    ].filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)))
+    const retry = tutorReply({ ...base, chunks: wide })
+    if (retry.grounded) result = retry
+  }
   return { ...result, courseId: context.courseId }
 }
 

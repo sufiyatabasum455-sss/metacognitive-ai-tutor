@@ -9,7 +9,27 @@ import { embed } from './embeddings.js'
 
 const MAX_QUESTIONS_PER_LESSON = 12
 
-function lessonChunks(lesson, { courseId, owner }) {
+/* First entry of a built-in course: its name and the real list of lesson titles. */
+function overviewChunk(courseId, track) {
+  const titles = (track.lessons || []).map((l) => l.title).filter(Boolean)
+  const content = `${track.title}. This course has ${titles.length} lessons: ${titles.join('; ')}.`
+  return {
+    id: `${courseId}:overview:0`,
+    courseId,
+    lessonId: '',
+    title: track.title,
+    courseTitle: track.title,
+    owner: 'curriculum',
+    overview: true,
+    lessonTitles: titles,
+    content,
+    code: '',
+    questions: [],
+    vector: embed(`${track.title} ${content}`),
+  }
+}
+
+function lessonChunks(lesson, { courseId, courseTitle, owner }) {
   const text = [lesson.title, lesson.intro, ...(Array.isArray(lesson.points) ? lesson.points : []), lesson.sourceText || '']
     .filter(Boolean)
     .join('\n\n')
@@ -25,6 +45,7 @@ function lessonChunks(lesson, { courseId, owner }) {
       courseId,
       lessonId: lesson.id,
       title: lesson.title || piece.heading || 'Lesson',
+      courseTitle: courseTitle || '',
       owner,
       content,
       code: lesson.code || '',
@@ -39,7 +60,16 @@ export function curriculumChunks(courseId) {
   const key = courseTrack[courseId] || 'python'
   const track = tracks[key]
   if (!track) return []
-  return track.lessons.flatMap((lesson) => lessonChunks(lesson, { courseId, owner: 'curriculum' }))
+  return [
+    overviewChunk(courseId, track),
+    ...track.lessons.flatMap((lesson) => lessonChunks(lesson, { courseId, courseTitle: track.title, owner: 'curriculum' })),
+  ]
+}
+
+/** Chunks for every built-in course. Used as a second try when the learner's current
+    course has no match, so a real topic from another course still gets an answer. */
+export function allCourseChunks() {
+  return Object.keys(tracks).flatMap((key) => curriculumChunks(key))
 }
 
 /** Chunks for uploaded courses. Each item is { id, title, lessons } and must belong to this learner. */
@@ -54,7 +84,7 @@ export function uploadedChunks(courses = []) {
           points: lesson.points || [],
           sourceText: lesson.sourceText || '',
         },
-        { courseId: course.id, owner: 'upload' }
+        { courseId: course.id, courseTitle: course.title || 'Uploaded course', owner: 'upload' }
       )
     )
   )

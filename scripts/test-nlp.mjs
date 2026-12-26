@@ -129,4 +129,27 @@ check('chat body limits oversized input', () => {
   assert.ok(parsed.history.every((m) => m.text.length <= 500))
 })
 
+check('a topic from another course is found, and the course is named', () => {
+  const reply = answerChat({ message: 'Explain recursion', courseId: 'python', classKey: 'blindspot', ownCourses: [], masteryRows: [] })
+  assert.equal(reply.grounded, true)
+  assert.equal(reply.sources[0].courseId, 'dsa')
+  assert.match(reply.reply, /Data Structures & Algorithms/)
+  assert.match(reply.reply, /Recursion and backtracking/)
+})
+
+check('a question that names the course lists its real lessons', () => {
+  const reply = answerChat({ message: 'What is machine learning?', courseId: 'python', classKey: 'discovery', ownCourses: [], masteryRows: [] })
+  assert.equal(reply.grounded, true)
+  assert.match(reply.reply, /Machine Learning/)
+  assert.match(reply.reply, /Overfitting and validation/)
+})
+
+check('a quiz question from another course is a real lesson question', () => {
+  const reply = answerChat({ message: 'Quiz me on recursion', courseId: 'python', classKey: 'mastery', ownCourses: [], masteryRows: [] })
+  assert.equal(reply.intent, 'quiz')
+  assert.ok(reply.quiz)
+  assert.equal(reply.quiz.courseId, 'dsa')
+  assert.equal('answer' in reply.quiz, false)
+})
+
 console.log(`\n${passed} NLP checks passed`)
